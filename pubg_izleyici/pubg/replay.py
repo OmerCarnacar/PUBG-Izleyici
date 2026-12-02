@@ -302,18 +302,18 @@ REPLAY_HTML = r'''<!doctype html>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
-:root{--bg:#0e1014;--card:#161a21;--card2:#1d222b;--line:#262b36;--txt:#e8eaed;--sub:#8b93a1;--acc:#4cc2ff;--ok:#3ddc84;--warn:#ffc845;--bad:#ff5c5c;--me:#ffd84d}
+:root{--bg:#0b0f17;--card:#151b26;--card2:#1b2332;--line:#243044;--txt:#eef2f8;--sub:#8e9bb3;--acc:#38bdf8;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--me:#ffd84d}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:13px/1.4 "Segoe UI",system-ui,sans-serif;overflow:hidden}
 #app{display:grid;grid-template-columns:1fr 330px;grid-template-rows:56px 1fr 64px;height:100%}
-header{grid-column:1/3;display:flex;align-items:center;gap:18px;padding:0 18px;border-bottom:1px solid var(--line);background:#0b0d11}
+header{grid-column:1/3;display:flex;align-items:center;gap:18px;padding:0 18px;border-bottom:1px solid var(--line);background:#080b12}
 header .logo{font:700 18px "Bahnschrift","Segoe UI";color:var(--acc);letter-spacing:.5px}
 header .t{font-weight:600;font-size:15px}
 header .chips{display:flex;gap:8px;margin-left:auto}
 .chip{background:var(--card2);border:1px solid var(--line);padding:4px 10px;border-radius:999px;color:var(--sub);white-space:nowrap}
 .chip b{color:var(--txt)}
-#mapwrap{position:relative;background:#0a0c0f}
-#map{position:absolute;inset:0;background:#0a0c0f}
+#mapwrap{position:relative;background:#090c12}
+#map{position:absolute;inset:0;background:#090c12}
 #fx{position:absolute;inset:0;pointer-events:none;z-index:450}
 #tip{position:absolute;z-index:500;pointer-events:none;background:rgba(14,16,20,.92);border:1px solid var(--line);border-radius:8px;padding:6px 9px;display:none;white-space:nowrap}
 #tip .n{font-weight:600}#tip .s{color:var(--sub);font-size:12px}
@@ -331,28 +331,28 @@ aside{border-left:1px solid var(--line);background:var(--card);display:flex;flex
 .tabs button.on{color:var(--txt);border-bottom-color:var(--acc)}
 .pane{flex:1;overflow:auto;padding:8px 10px;display:none}
 .pane.on{display:block}
-.pane::-webkit-scrollbar{width:8px}.pane::-webkit-scrollbar-thumb{background:#2c3240;border-radius:4px}
+.pane::-webkit-scrollbar{width:8px}.pane::-webkit-scrollbar-thumb{background:#2b3850;border-radius:4px}
 .team{background:var(--card2);border:1px solid var(--line);border-radius:10px;margin-bottom:6px;overflow:hidden}
 .team.mine{border-color:var(--me)}
 .team .th{display:flex;align-items:center;gap:8px;padding:6px 10px;color:var(--sub);font-size:12px}
 .team .th .sw{width:10px;height:10px;border-radius:50%}
 .team .th .rk{margin-left:auto;font-weight:700;color:var(--txt)}
-.pl{display:flex;align-items:center;gap:8px;padding:5px 10px;cursor:pointer;border-top:1px solid #20252e}
-.pl:hover{background:#232a35}
+.pl{display:flex;align-items:center;gap:8px;padding:5px 10px;cursor:pointer;border-top:1px solid #1e2738}
+.pl:hover{background:#222c3d}
 .pl .st{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
 .pl.knock .st{background:var(--warn)}.pl.dead{opacity:.45}.pl.dead .st{background:var(--bad)}
 .pl .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pl .k{margin-left:auto;color:var(--sub);font-size:12px}
 .pl .bot{font-size:10px;color:var(--sub);border:1px solid var(--line);border-radius:4px;padding:0 4px}
-.kf{display:grid;grid-template-columns:44px 1fr;gap:2px 8px;padding:7px 8px;border-bottom:1px solid #20252e;cursor:pointer;border-radius:6px}
-.kf:hover{background:#232a35}
+.kf{display:grid;grid-template-columns:44px 1fr;gap:2px 8px;padding:7px 8px;border-bottom:1px solid #1e2738;cursor:pointer;border-radius:6px}
+.kf:hover{background:#222c3d}
 .kf .tm{color:var(--sub);font-variant-numeric:tabular-nums}
 .kf .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kf .wp{grid-column:2;color:var(--sub);font-size:12px}
 .kf.mine .who{color:var(--me)}
 .kf .hs{color:var(--bad);font-weight:700}
-footer{grid-column:1/3;display:flex;align-items:center;gap:14px;padding:0 18px;border-top:1px solid var(--line);background:#0b0d11}
-#play{width:44px;height:44px;border-radius:50%;border:0;background:var(--acc);color:#0e1014;font-size:18px;cursor:pointer;flex:none}
+footer{grid-column:1/3;display:flex;align-items:center;gap:14px;padding:0 18px;border-top:1px solid var(--line);background:#080b12}
+#play{width:44px;height:44px;border-radius:50%;border:0;background:var(--acc);color:#0b0f17;font-size:18px;cursor:pointer;flex:none}
 #time{font:600 15px "Bahnschrift","Segoe UI";font-variant-numeric:tabular-nums;min-width:120px}
 #bar{position:relative;flex:1;height:36px}
 #seek{position:absolute;inset:0;width:100%;margin:0;opacity:0;cursor:pointer;z-index:2}
@@ -364,7 +364,7 @@ footer{grid-column:1/3;display:flex;align-items:center;gap:14px;padding:0 18px;b
 .tick.ph{background:#6f7a8c;height:10px;top:13px;opacity:.6}
 #speed{background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:600 13px "Segoe UI"}
 #alive{color:var(--sub);white-space:nowrap}#alive b{color:var(--txt)}
-.leaflet-container{background:#0a0c0f;outline:0}
+.leaflet-container{background:#090c12;outline:0}
 .hint{color:var(--sub);font-size:11px;padding:8px 10px;border-top:1px solid var(--line)}
 .rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
 .rc{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
@@ -374,7 +374,7 @@ footer{grid-column:1/3;display:flex;align-items:center;gap:14px;padding:0 18px;b
 .death b{color:#ffb0b0}.death button{margin-top:8px;background:none;border:1px solid var(--line);color:var(--acc);border-radius:6px;padding:4px 10px;cursor:pointer;font:600 12px "Segoe UI"}
 .tipr{display:flex;gap:8px;padding:7px 8px;border-radius:8px;margin-bottom:4px;background:var(--card2)}
 .tipr .i{flex:none;font-weight:700}.tipr.bad .i{color:var(--bad)}.tipr.warn .i{color:var(--warn)}.tipr.info .i{color:var(--acc)}.tipr.good .i{color:var(--ok)}
-table.wt{width:100%;border-collapse:collapse;font-size:12px}table.wt td,table.wt th{padding:5px 6px;border-bottom:1px solid #20252e;text-align:right}
+table.wt{width:100%;border-collapse:collapse;font-size:12px}table.wt td,table.wt th{padding:5px 6px;border-bottom:1px solid #1e2738;text-align:right}
 table.wt th{color:var(--sub);font-weight:600}table.wt td:first-child,table.wt th:first-child{text-align:left}
 #chart{width:100%;height:120px;background:var(--card2);border:1px solid var(--line);border-radius:8px;cursor:pointer;display:block}
 .legend{color:var(--sub);font-size:11px;margin:4px 2px 0}.legend i{display:inline-block;width:10px;height:3px;margin:0 4px 2px 8px;vertical-align:middle}
@@ -453,7 +453,7 @@ $('chips').innerHTML = [`<span class="chip">${D.date}</span>`, D.myRank ? `<span
 const ticks = [];
 for (const k of D.kills) if (P[kidx[k.k]] && P[kidx[k.k]].team === D.myTeam) ticks.push(`<div class="tick" style="left:${k.t / D.dur * 100}%" title="${fmt(k.t)} ${k.k} → ${k.v}"></div>`);
 if (me.death != null) ticks.push(`<div class="tick die" style="left:${me.death / D.dur * 100}%" title="${fmt(me.death)} öldün"></div>`);
-if (D.report) for (const f of D.report.fights) ticks.push(`<div class="tick ph" style="left:${f[0] / D.dur * 100}%;background:#ffc845;opacity:.5"></div>`);
+if (D.report) for (const f of D.report.fights) ticks.push(`<div class="tick ph" style="left:${f[0] / D.dur * 100}%;background:#fbbf24;opacity:.5"></div>`);
 for (const z of D.phases) ticks.push(`<div class="tick ph" style="left:${z / D.dur * 100}%"></div>`);
 $('ticks').innerHTML = ticks.join('');
 
@@ -515,7 +515,7 @@ function draw() {
     cx.strokeStyle = 'rgba(255,216,77,.55)'; cx.lineWidth = 2; cx.stroke();
   }
   if (O('oDeaths')) for (const id of ids) { const p = P[id]; if (p.death == null || T < p.death || (p.bot && !O('oBots'))) continue;
-    const c = pt(p.dx, p.dy), s = p.team === D.myTeam ? 6 : 4; cx.strokeStyle = p.team === D.myTeam ? '#ff5c5c' : 'rgba(255,255,255,.55)'; cx.lineWidth = 2;
+    const c = pt(p.dx, p.dy), s = p.team === D.myTeam ? 6 : 4; cx.strokeStyle = p.team === D.myTeam ? '#f87171' : 'rgba(255,255,255,.55)'; cx.lineWidth = 2;
     cx.beginPath(); cx.moveTo(c.x - s, c.y - s); cx.lineTo(c.x + s, c.y + s); cx.moveTo(c.x + s, c.y - s); cx.lineTo(c.x - s, c.y + s); cx.stroke(); }
   if (O('oTracer')) for (const s of D.shots) { if (s[0] > T) break; const age = T - s[0]; if (age > 1.5) continue;
     const a = pt(s[1], s[2]), b = pt(s[3], s[4]); cx.globalAlpha = 1 - age / 1.5; cx.strokeStyle = teamColor[s[5]] || '#fff'; cx.lineWidth = s[5] === D.myTeam ? 2 : 1.3;
@@ -530,12 +530,12 @@ function draw() {
     const c = pt(q[1], q[2]), mine = p.team === D.myTeam, isMe = id === D.me, r = isMe ? 7 : (mine ? 6 : 4.5);
     shown.push([id, c.x, c.y]);
     cx.beginPath(); cx.arc(c.x, c.y, r, 0, Math.PI * 2);
-    cx.fillStyle = st === 'knock' ? '#ff5c5c' : teamColor[p.team]; cx.fill();
+    cx.fillStyle = st === 'knock' ? '#f87171' : teamColor[p.team]; cx.fill();
     cx.lineWidth = isMe ? 2.5 : 1.5; cx.strokeStyle = isMe ? '#fff' : 'rgba(0,0,0,.75)'; cx.stroke();
     if (id === followId || id === hoverId) { cx.beginPath(); cx.arc(c.x, c.y, r + 5, 0, Math.PI * 2); cx.strokeStyle = 'rgba(255,255,255,.8)'; cx.lineWidth = 1.5; cx.stroke(); }
     if (mine || O('oNames') && map.getZoom() >= 2.5 || id === hoverId) {
       cx.lineWidth = 3; cx.strokeStyle = 'rgba(0,0,0,.85)'; cx.strokeText(p.name, c.x, c.y - r - 5);
-      cx.fillStyle = mine ? '#ffe9a0' : '#e8eaed'; cx.fillText(p.name, c.x, c.y - r - 5);
+      cx.fillStyle = mine ? '#ffe9a0' : '#eef2f8'; cx.fillText(p.name, c.x, c.y - r - 5);
     }
   }
 }
@@ -607,7 +607,7 @@ function renderReport() {
   if (P2) {
     h += '<div class="rgrid">' + card(P2.avg, 'Ort. FPS') + card(P2.fightFps == null ? '—' : P2.fightFps, 'Çatışmada FPS') + card(P2.st, 'Takılma') +
       card(P2.pingAvg + ' ms', 'Ort. ping') + card(P2.cpuMax ? P2.cpuMax + '°' : '—', 'En sıcak CPU') + card(P2.gpuMax ? P2.gpuMax + '°' : '—', 'En sıcak GPU') + '</div>' +
-      '<canvas id="chart"></canvas><div class="legend"><i style="background:#4cc2ff"></i>FPS<i style="background:rgba(255,200,69,.6);height:8px"></i>çatışma<i style="background:#ff5c5c"></i>takılma / ölüm · tıkla: o ana git</div>';
+      '<canvas id="chart"></canvas><div class="legend"><i style="background:#38bdf8"></i>FPS<i style="background:rgba(255,200,69,.6);height:8px"></i>çatışma<i style="background:#f87171"></i>takılma / ölüm · tıkla: o ana git</div>';
     if (P2.beforeDeath) { const b = P2.beforeDeath;
       h += `<div class="tipr ${b.st >= 2 || b.lossMax >= 5 ? 'bad' : 'info'}" style="margin-top:6px"><span class="i">◷</span><span>Ölümünden önceki 15 sn: en düşük FPS ${b.minFps}, ${b.st} takılma, en yüksek ping ${Math.round(b.pingMax)} ms${b.lossMax ? ', kayıp %' + Math.round(b.lossMax) : ''}</span></div>`; }
   } else h += '<div class="tipr info"><span class="i">ℹ</span><span>Bu maçta program çalışmıyordu ya da eski sürümdü; performans kaydı yok. Sonraki maçlarda FPS, takılma ve ping çatışma ve ölüm anlarıyla eşleştirilecek.</span></div>';
@@ -622,11 +622,11 @@ function drawChart() {
   const max = Math.max(...S.map(s => s[1])) * 1.1 || 1, X = t => t / D.dur * w, Y = f => h - 6 - f / max * (h - 16);
   g.fillStyle = 'rgba(255,200,69,.18)'; for (const f of RP.fights) g.fillRect(X(f[0] - 2), 0, Math.max(3, X(f[1] + 2) - X(f[0] - 2)), h);
   g.beginPath(); S.forEach((s, i) => i ? g.lineTo(X(s[0]), Y(s[1])) : g.moveTo(X(s[0]), Y(s[1])));
-  g.strokeStyle = '#4cc2ff'; g.lineWidth = 1.5; g.stroke();
-  g.fillStyle = '#ff5c5c'; for (const s of S) if (s[2]) g.fillRect(X(s[0]) - 1, h - 10, 2, 8);
-  if (RP.death) { g.fillStyle = '#ff5c5c'; g.fillRect(X(RP.death.t) - 1, 0, 2, h); }
+  g.strokeStyle = '#38bdf8'; g.lineWidth = 1.5; g.stroke();
+  g.fillStyle = '#f87171'; for (const s of S) if (s[2]) g.fillRect(X(s[0]) - 1, h - 10, 2, 8);
+  if (RP.death) { g.fillStyle = '#f87171'; g.fillRect(X(RP.death.t) - 1, 0, 2, h); }
   g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(X(T) - .5, 0, 1, h);
-  g.fillStyle = '#8b93a1'; g.font = '10px Segoe UI'; g.fillText(Math.round(max / 1.1) + ' FPS', 4, 11);
+  g.fillStyle = '#8e9bb3'; g.font = '10px Segoe UI'; g.fillText(Math.round(max / 1.1) + ' FPS', 4, 11);
   c.onclick = e => { const r = c.getBoundingClientRect(); seek((e.clientX - r.left) / w * D.dur); };
 }
 function goTo(t, focusMe) { seek(t); if (focusMe && P[D.me]) { const q = pos(P[D.me], Math.max(t, 0)); if (q) map.setView(ll(q[1], q[2]), Math.max(map.getZoom(), 4)); } }

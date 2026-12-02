@@ -23,12 +23,19 @@ S = 1.0  # ekran ölçeği (96 DPI = 1.0); pencere açılınca hesaplanır
 def px(v):
     return int(round(v * S))
 
-VERSION = '1.8.0'
+VERSION = '1.9.0'
 REPO = 'OmerCarnacar/PUBG-Izleyici'
 DEV = 'Ömer Çarnaçar'
 LINKEDIN = 'https://www.linkedin.com/in/omercarnacar'  # talep, öneri ve hata bildirimleri buradan
 # Her sürümde en üste eklenir; program güncellenince "Yenilikler" penceresinde gösterilir.
 CHANGES = [
+    ('1.9.0', [
+        'Yeni görünüm: daha modern ve renkli arayüz; her sekmenin kendi rengi var',
+        'Sol menü: renkli simgeler, seçili sekme kendi renginde vurgulanır, satırın tamamı tıklanabilir',
+        'Her sekmenin üstünde renkli başlık bandı ve kısa açıklama',
+        'Gelişim: odak alanları numaralı ve renkli kartlar; ölçüler hedefe göre yeşil / sarı / kırmızı, ilerleme çubuklu',
+        'Kartlarda renkli üst şerit, renkli butonlar, yeni koyu lacivert tema; HTML raporları (gelişim, tekrar, ısı haritası) aynı renklerde',
+    ]),
     ('1.8.0', [
         'Yeni: Gelişim sekmesi (ilk sekme) — maçlarından en çok geride olduğun 3 alanı bulur, her biri için somut çalışma adımları ve haftalık hedef verir',
         'Ölçülen: isabet, kafa vuruşu, erken ölüm, ilk çatışmayı kazanma, çatışma kazanma, ilk vuruşu kimin yaptığı, verilen/alınan hasar, sıra, hasar, hayatta kalma; son 10 maç önceki maçlarla karşılaştırılır',

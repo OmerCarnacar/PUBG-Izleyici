@@ -106,15 +106,15 @@ def fmt_bits(b):  # bit/sn
 
 class TmGraph:
     """Görev Yöneticisi tarzı grafik: ızgara, dolgu ve çizgi; 60 nokta. Öğeler bir kez çizilir, koordinatlar güncellenir."""
-    def __init__(self, parent, w, h, color, fill, vmax=100.0, n=60, grid=True, bg='#11151c'):
+    def __init__(self, parent, w, h, color, fill, vmax=100.0, n=60, grid=True, bg='#0f141d'):
         self.w, self.h, self.vmax, self.auto = px(w), px(h), vmax, vmax is None
         self.d = collections.deque([0.0] * n, maxlen=n)
         self.c = c = tk.Canvas(parent, width=self.w, height=self.h, bg=bg, highlightthickness=1, highlightbackground=color)
         if grid:
             for i in range(1, 10):
-                c.create_line(0, 0, 0, 0, fill='#1c2430', tags='gv')
+                c.create_line(0, 0, 0, 0, fill='#1c2636', tags='gv')
             for i in range(1, 10):
-                c.create_line(0, 0, 0, 0, fill='#1c2430', tags='gh')
+                c.create_line(0, 0, 0, 0, fill='#1c2636', tags='gh')
         self.poly = c.create_polygon(0, 0, 0, 0, 0, 0, fill=fill, outline='')
         self.line = c.create_line(0, 0, 0, 0, fill=color, width=max(1, px(1.5)))
         c.bind('<Configure>', lambda e: self.draw())

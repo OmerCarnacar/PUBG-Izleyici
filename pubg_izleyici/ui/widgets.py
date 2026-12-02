@@ -4,10 +4,13 @@ import ctypes
 import tkinter as tk
 from ..config import px
 
-C_BG, C_CARD, C_LINE = '#0e1014', '#181b22', '#262b36'
-C_SIDE = '#0a0c10'  # sol menü
-C_TXT, C_SUB, C_ACC = '#e8eaed', '#8b93a1', '#4cc2ff'
-C_OK, C_WARN, C_BAD = '#3ddc84', '#ffc845', '#ff5c5c'
+C_BG, C_CARD, C_LINE = '#0b0f17', '#151b26', '#243044'
+C_CARD2 = '#1b2332'  # kart içi ikinci katman
+C_SIDE = '#070a10'  # sol menü
+C_TXT, C_SUB, C_ACC = '#eef2f8', '#8e9bb3', '#38bdf8'
+C_OK, C_WARN, C_BAD = '#34d399', '#fbbf24', '#f87171'
+# vurgu renkleri: her sekmenin kendi rengi var
+C_GOLD, C_ORG, C_VIO, C_PINK, C_TEAL, C_INDIGO, C_BLUE = '#f2a900', '#fb923c', '#a78bfa', '#f472b6', '#2dd4bf', '#818cf8', '#60a5fa'
 F_NUM = 'Bahnschrift'
 F_UI = 'Segoe UI'
 
@@ -72,8 +75,8 @@ def scroll_area(parent):
             ('Koyu.Vertical.Scrollbar.thumb', {'expand': '1', 'sticky': 'nswe'})]})])
     except tk.TclError:
         pass  # zaten tanımlı
-    st.configure('Koyu.Vertical.TScrollbar', troughcolor=C_BG, background='#3a4252', bordercolor=C_BG,
-                 lightcolor='#3a4252', darkcolor='#3a4252', gripcount=0, width=px(10))
+    st.configure('Koyu.Vertical.TScrollbar', troughcolor=C_BG, background='#33405a', bordercolor=C_BG,
+                 lightcolor='#33405a', darkcolor='#33405a', gripcount=0, width=px(10))
     st.map('Koyu.Vertical.TScrollbar', background=[('active', C_SUB)])
     outer = tk.Frame(parent, bg=C_BG)
     cv = tk.Canvas(outer, bg=C_BG, highlightthickness=0, bd=0)
@@ -103,9 +106,17 @@ def scroll_area(parent):
     return outer, inner
 
 
-def card(parent, title):
+CARD_COLORS = ('#38bdf8', '#a78bfa', '#2dd4bf', '#fb923c', '#f472b6', '#818cf8', '#34d399', '#60a5fa', '#f2a900')
+
+
+def card(parent, title, color=None):
+    """Kart: başlığa göre her zaman aynı vurgu rengini alan ince üst şerit ve renkli nokta."""
+    col = color or CARD_COLORS[sum(map(ord, title)) % len(CARD_COLORS)]
     f = tk.Frame(parent, bg=C_CARD, highlightthickness=1, highlightbackground=C_LINE)
-    tk.Label(f, text=title.upper(), bg=C_CARD, fg=C_SUB, font=(F_UI, 8, 'bold')).pack(anchor='w', padx=12, pady=(8, 0))
+    tk.Frame(f, bg=col, height=px(2)).pack(fill='x')
+    h = tk.Frame(f, bg=C_CARD); h.pack(anchor='w', padx=12, pady=(7, 0))
+    tk.Label(h, text='●', bg=C_CARD, fg=col, font=(F_UI, 7)).pack(side='left')
+    tk.Label(h, text=' ' + title.upper(), bg=C_CARD, fg=mix(C_SUB, col, 0.35), font=(F_UI, 8, 'bold')).pack(side='left')
     return f
 
 
@@ -186,12 +197,19 @@ class Spark:
 
 
 class Bar:
-    def __init__(self, parent, w, h=8):
+    def __init__(self, parent, w, h=8, color=C_ACC):
         self.w, self.h = px(w), px(h)
         self.c = c = tk.Canvas(parent, width=self.w, height=self.h, bg=C_CARD, highlightthickness=0)
-        c.create_rectangle(0, 0, self.w, self.h, fill=C_LINE, outline='')
-        self.r = c.create_rectangle(0, 0, 0, self.h, fill=C_ACC, outline='')
+        self.bgr = c.create_rectangle(0, 0, self.w, self.h, fill=C_LINE, outline='')
+        self.r = c.create_rectangle(0, 0, 0, self.h, fill=color, outline='')
         self.last = None
+
+    def fill(self, width, frac, color):
+        """Genişliği değişen çubuk: arka planı ve dolu kısmı yeni genişliğe göre çizer."""
+        self.w = width
+        self.c.coords(self.bgr, 0, 0, width, self.h)
+        self.last = None
+        self.set(frac, color)
 
     def set(self, frac, color=C_ACC):
         x = round(self.w * max(0, min(1, frac)))
@@ -208,3 +226,50 @@ def start_sensor_apps():
     """Artık harici program başlatılmaz: sıcaklık, yük, saat ve bellek Windows'tan ve ekran kartı sürücüsünden okunur.
     Kullanıcı Core Temp / HWiNFO / GPU-Z'yi kendisi açarsa onların değerleri de okunur (isteğe bağlı)."""
     return
+
+
+def mix(a, b, t):
+    """İki rengi karıştırır (t=0 → a, t=1 → b)."""
+    pa, pb = [int(a[i:i + 2], 16) for i in (1, 3, 5)], [int(b[i:i + 2], 16) for i in (1, 3, 5)]
+    return '#' + ''.join(f'{round(x + (y - x) * t):02x}' for x, y in zip(pa, pb))
+
+
+class Banner:
+    """Sekme başlığı: soldan sağa sekme renginden arka plana geçen ince degrade, büyük başlık ve açıklama.
+    Sadece sekme değişince ya da pencere boyutu değişince çizilir."""
+    def __init__(self, parent, h=64):
+        self.h = px(h)
+        self.c = c = tk.Canvas(parent, height=self.h, bg=C_BG, highlightthickness=0, bd=0)
+        self.title, self.sub, self.color = '', '', C_ACC
+        c.bind('<Configure>', lambda e: self.draw())
+
+    def set(self, title, sub, color):
+        if (title, sub, color) != (self.title, self.sub, self.color):
+            self.title, self.sub, self.color = title, sub, color
+            self.draw()
+
+    def draw(self):
+        c, h = self.c, self.h
+        w = max(c.winfo_width(), px(400))
+        c.delete('all')
+        n = 48
+        for i in range(n):  # degrade: renk %26 → arka plan
+            x0, x1 = w * i / n, w * (i + 1) / n + 1
+            c.create_rectangle(x0, 0, x1, h, fill=mix(mix(C_BG, self.color, 0.26), C_BG, (i / n) ** 0.7), outline='')
+        c.create_rectangle(0, 0, px(4), h, fill=self.color, outline='')
+        c.create_rectangle(0, h - 1, w, h, fill=mix(self.color, C_BG, 0.55), outline='')
+        c.create_text(px(22), px(22), text=self.title, anchor='w', fill=C_TXT, font=(F_UI, 16, 'bold'))
+        c.create_text(px(22), px(46), text=self.sub, anchor='w', fill=mix(C_SUB, self.color, 0.25), font=(F_UI, 9))
+
+
+def cbtn(parent, text, cmd, color=C_ACC, solid=True):
+    """Renkli buton: dolu (koyu yazı) ya da ince çerçeveli. Üzerine gelince açılır."""
+    if solid:
+        bg, fg, over = color, '#071018', mix(color, '#ffffff', 0.22)
+    else:
+        bg, fg, over = mix(C_CARD, color, 0.14), C_TXT, mix(C_CARD, color, 0.3)
+    b = tk.Button(parent, text=text, command=cmd, bg=bg, fg=fg, relief='flat', bd=0, font=(F_UI, 10, 'bold'), padx=16, pady=7,
+                  cursor='hand2', activebackground=over, activeforeground=fg)
+    b.bind('<Enter>', lambda e: b.config(bg=over), add='+')
+    b.bind('<Leave>', lambda e: b.config(bg=bg), add='+')
+    return b

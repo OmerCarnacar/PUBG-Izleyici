@@ -131,18 +131,18 @@ HEAT_HTML = r'''<!doctype html>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
-:root{--bg:#0e1014;--card:#161a21;--card2:#1d222b;--line:#262b36;--txt:#e8eaed;--sub:#8b93a1;--acc:#4cc2ff;--ok:#3ddc84;--warn:#ffc845;--bad:#ff5c5c}
+:root{--bg:#0b0f17;--card:#151b26;--card2:#1b2332;--line:#243044;--txt:#eef2f8;--sub:#8e9bb3;--acc:#38bdf8;--ok:#34d399;--warn:#fbbf24;--bad:#f87171}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:13px/1.4 "Segoe UI",system-ui,sans-serif;overflow:hidden}
 #app{display:grid;grid-template-columns:1fr 340px;grid-template-rows:60px 1fr;height:100%}
-header{grid-column:1/3;display:flex;align-items:center;gap:16px;padding:0 18px;border-bottom:1px solid var(--line);background:#0b0d11}
+header{grid-column:1/3;display:flex;align-items:center;gap:16px;padding:0 18px;border-bottom:1px solid var(--line);background:#080b12}
 header .logo{font:700 18px "Bahnschrift","Segoe UI";color:var(--acc)}
 header .t{font-weight:600;font-size:15px;white-space:nowrap}
 #maps{display:flex;gap:6px;margin-left:auto;overflow-x:auto}
 #maps button{background:var(--card2);border:1px solid var(--line);color:var(--sub);border-radius:999px;padding:6px 12px;cursor:pointer;font:600 12px "Segoe UI";white-space:nowrap}
-#maps button.on{background:var(--acc);border-color:var(--acc);color:#0e1014}
-#mapwrap{position:relative;background:#0a0c0f}
-#map{position:absolute;inset:0;background:#0a0c0f}
+#maps button.on{background:var(--acc);border-color:var(--acc);color:#0b0f17}
+#mapwrap{position:relative;background:#090c12}
+#map{position:absolute;inset:0;background:#090c12}
 #fx{position:absolute;inset:0;pointer-events:none;z-index:450}
 #tip{position:absolute;z-index:500;pointer-events:none;background:rgba(14,16,20,.94);border:1px solid var(--line);border-radius:8px;padding:7px 10px;display:none;max-width:280px}
 #tip b{color:var(--txt)}#tip .s{color:var(--sub);font-size:12px}
@@ -152,7 +152,7 @@ header .t{font-weight:600;font-size:15px;white-space:nowrap}
 .legend{position:absolute;left:12px;bottom:12px;z-index:600;background:rgba(22,26,33,.92);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12px;color:var(--sub)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 10px;vertical-align:-1px}
 aside{border-left:1px solid var(--line);background:var(--card);overflow:auto;padding:12px}
-aside::-webkit-scrollbar{width:8px}aside::-webkit-scrollbar-thumb{background:#2c3240;border-radius:4px}
+aside::-webkit-scrollbar{width:8px}aside::-webkit-scrollbar-thumb{background:#2b3850;border-radius:4px}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:12px}
 .rc{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .rc .v{font:700 20px "Bahnschrift","Segoe UI"}.rc .l{color:var(--sub);font-size:11px}
@@ -162,10 +162,10 @@ aside::-webkit-scrollbar{width:8px}aside::-webkit-scrollbar-thumb{background:#2c
 .area .no{grid-row:1/3;font:700 18px "Bahnschrift";align-self:center;text-align:center}
 .area.good .no{color:var(--ok)}.area.bad .no{color:var(--bad)}
 .area .d{color:var(--sub);font-size:12px}
-.mt{display:grid;grid-template-columns:44px 1fr auto;gap:8px;padding:6px 8px;border-bottom:1px solid #20252e;cursor:pointer;border-radius:6px}
-.mt:hover{background:#232a35}.mt .r{font:700 14px "Bahnschrift"}.mt .s{color:var(--sub);font-size:12px}
+.mt{display:grid;grid-template-columns:44px 1fr auto;gap:8px;padding:6px 8px;border-bottom:1px solid #1e2738;cursor:pointer;border-radius:6px}
+.mt:hover{background:#222c3d}.mt .r{font:700 14px "Bahnschrift"}.mt .s{color:var(--sub);font-size:12px}
 .note{color:var(--sub);font-size:12px;background:var(--card2);border-radius:8px;padding:8px 10px}
-.leaflet-container{background:#0a0c0f;outline:0}
+.leaflet-container{background:#090c12;outline:0}
 </style>
 </head>
 <body>
@@ -181,7 +181,7 @@ aside::-webkit-scrollbar{width:8px}aside::-webkit-scrollbar-thumb{background:#2c
       <label><input type="checkbox" id="lLine">İniş → ölüm</label>
       <label><input type="checkbox" id="lArea" checked>Bölgeler</label>
     </div>
-    <div class="legend">İniş sonucu:<i style="background:#3ddc84"></i>ilk 10<i style="background:#ffc845"></i>orta<i style="background:#ff8a3d"></i>erken elendin<i style="background:#ff5c5c"></i>ilk 3 dk'da öldün · ✕ ölüm yeri</div>
+    <div class="legend">İniş sonucu:<i style="background:#34d399"></i>ilk 10<i style="background:#fbbf24"></i>orta<i style="background:#ff8a3d"></i>erken elendin<i style="background:#f87171"></i>ilk 3 dk'da öldün · ✕ ölüm yeri</div>
   </div>
   <aside id="side"></aside>
 </div>
@@ -198,7 +198,7 @@ $('title').textContent = `İniş ve ölüm haritası · ${D.name}`;
 $('maps').innerHTML = D.maps.map((m, i) => `<button data-i="${i}">${m.name} · ${m.n}</button>`).join('');
 $('maps').onclick = e => { const b = e.target.closest('button'); if (b) pick(+b.dataset.i); };
 const alive = p => p.land ? ((p.death ? p.death[2] : p.dur) - p.land[2]) : 0;
-const outcome = p => p.rank && p.rank <= 10 ? '#3ddc84' : (p.death && alive(p) < 180 ? '#ff5c5c' : (p.rank && p.rank > 40 ? '#ff8a3d' : '#ffc845'));
+const outcome = p => p.rank && p.rank <= 10 ? '#34d399' : (p.death && alive(p) < 180 ? '#f87171' : (p.rank && p.rank > 40 ? '#ff8a3d' : '#fbbf24'));
 function pick(i) {
   M = D.maps[i];
   document.querySelectorAll('#maps button').forEach((b, j) => b.classList.toggle('on', j === i));
@@ -257,7 +257,7 @@ function draw() {
     cx.font = '600 11px "Segoe UI"'; cx.textAlign = 'center'; cx.lineWidth = 3; cx.strokeStyle = 'rgba(0,0,0,.85)'; const t = `${a.n} iniş · #${a.rank}`; cx.strokeText(t, c.x, c.y - R - 4); cx.fillStyle = '#fff'; cx.fillText(t, c.x, c.y - R - 4); }
   for (const p of M.points) {
     if (O('lLine') && p.land && p.death) { const a = pt(p.land[0], p.land[1]), b = pt(p.death[0], p.death[1]); cx.strokeStyle = 'rgba(255,255,255,.35)'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.stroke(); }
-    if (O('lDeath') && p.death) { const c = pt(p.death[0], p.death[1]), s = p === hover ? 7 : 5; cx.strokeStyle = '#ff5c5c'; cx.lineWidth = 2.2;
+    if (O('lDeath') && p.death) { const c = pt(p.death[0], p.death[1]), s = p === hover ? 7 : 5; cx.strokeStyle = '#f87171'; cx.lineWidth = 2.2;
       cx.beginPath(); cx.moveTo(c.x - s, c.y - s); cx.lineTo(c.x + s, c.y + s); cx.moveTo(c.x + s, c.y - s); cx.lineTo(c.x - s, c.y + s); cx.stroke(); shown.push([p, c.x, c.y, 'death']); }
     if (O('lLand') && p.land) { const c = pt(p.land[0], p.land[1]), r = p === hover ? 8 : 6; cx.beginPath(); cx.arc(c.x, c.y, r, 0, 7); cx.fillStyle = outcome(p); cx.fill();
       cx.lineWidth = p === hover ? 2.5 : 1.5; cx.strokeStyle = p === hover ? '#fff' : 'rgba(0,0,0,.8)'; cx.stroke(); shown.push([p, c.x, c.y, 'land']); }

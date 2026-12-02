@@ -31,7 +31,7 @@ from .pubg.coach import PerfLog
 from .ui.taskman import TmCounters, TmGraph, fmt_bits, fmt_bytes, fmt_rate
 from .pubg.heatmap import build_heatmap
 from .pubg.progress import build_progress, fmt_val, load_last, write_progress_html
-from .ui.widgets import Bar, C_ACC, C_BAD, C_BG, C_CARD, C_LINE, C_OK, C_SIDE, C_SUB, C_TXT, C_WARN, F_NUM, F_UI, Gauge, NATIVE_GPU_OK, Spark, card, hover, lvl_color, scroll_area, setl, start_sensor_apps, style_window
+from .ui.widgets import C_BLUE, C_GOLD, C_INDIGO, C_ORG, C_PINK, C_TEAL, C_VIO, Banner, cbtn, mix, Bar, C_ACC, C_BAD, C_BG, C_CARD, C_LINE, C_OK, C_SIDE, C_SUB, C_TXT, C_WARN, F_NUM, F_UI, Gauge, NATIVE_GPU_OK, Spark, card, hover, lvl_color, scroll_area, setl, start_sensor_apps, style_window
 
 class App:
     BG, FG = C_BG, C_TXT
@@ -77,7 +77,7 @@ class App:
         side = tk.Frame(r, bg=C_SIDE, width=px(200)); side.pack(side='left', fill='y'); side.pack_propagate(False)
         tk.Frame(r, bg=C_LINE, width=1).pack(side='left', fill='y')
         head = tk.Frame(side, bg=C_SIDE); head.pack(fill='x', padx=18, pady=(18, 22))
-        tk.Label(head, text='PUBG', bg=C_SIDE, fg=C_ACC, font=(F_NUM, 22, 'bold')).pack(anchor='w')
+        tk.Label(head, text='PUBG', bg=C_SIDE, fg=C_GOLD, font=(F_NUM, 24, 'bold')).pack(anchor='w')
         tk.Label(head, text=f'İZLEYİCİ  ·  v{VERSION}', bg=C_SIDE, fg=C_SUB, font=(F_UI, 8, 'bold')).pack(anchor='w')
         nav = tk.Frame(side, bg=C_SIDE); nav.pack(fill='x')
         foot = tk.Frame(side, bg=C_SIDE); foot.pack(side='bottom', fill='x', padx=12, pady=(0, 14))
@@ -112,13 +112,13 @@ class App:
         self.rep_txt.pack(side='left', padx=12, pady=6, fill='x', expand=True)
         tk.Button(self.rep_band, text='✕', command=lambda: self.rep_band.pack_forget(), bg='#1d2a1f', fg=C_SUB, relief='flat',
                   bd=0, font=(F_UI, 10), cursor='hand2', activebackground='#1d2a1f').pack(side='right', padx=(0, 8))
-        self.rep_btn = hover(tk.Button(self.rep_band, text='▶  Raporu aç', bg=C_OK, fg='#0e1014', relief='flat', bd=0,
-                                       font=(F_UI, 10, 'bold'), padx=14, pady=4, cursor='hand2', activebackground='#6be9a4'), '#6be9a4')
+        self.rep_btn = hover(tk.Button(self.rep_band, text='▶  Raporu aç', bg=C_OK, fg='#0b0f17', relief='flat', bd=0,
+                                       font=(F_UI, 10, 'bold'), padx=14, pady=4, cursor='hand2', activebackground='#6ee7b7'), '#6ee7b7')
         self.rep_btn.pack(side='right', padx=8)
         self.upd = tk.Frame(main, bg='#123247')
         self.upd_txt = tk.Label(self.upd, text='', bg='#123247', fg=C_TXT, font=(F_UI, 10, 'bold'), anchor='w', justify='left')
         self.upd_txt.pack(side='left', padx=12, pady=6, fill='x', expand=True)
-        self.upd_btn = tk.Button(self.upd, text='Şimdi güncelle', command=self.apply_update, bg=C_ACC, fg='#0e1014', relief='flat',
+        self.upd_btn = tk.Button(self.upd, text='Şimdi güncelle', command=self.apply_update, bg=C_ACC, fg='#0b0f17', relief='flat',
                                  bd=0, font=(F_UI, 10, 'bold'), padx=14, pady=4, cursor='hand2')
         self.upd_new = None
         self.upd_info = None
@@ -129,6 +129,8 @@ class App:
         self.hud_rest = tk.Label(hud, text='', bg=C_CARD, fg=C_SUB, font=(F_UI, 10, 'bold'), padx=4)
         self.hud_rest.pack(side='left')
         self.tabs = {}
+        self.banner = Banner(main)
+        self.banner.c.pack(side='top', fill='x')
         self.f_live, self.live_in = scroll_area(main)  # Canlı sekmesi kaydırılabilir
         self.f_set = tk.Frame(main, bg=self.BG)
         self.f_info = tk.Frame(main, bg=self.BG)
@@ -146,11 +148,17 @@ class App:
                 x.pack_forget()
             f.pack(fill='both', expand=True, pady=(8, 0))
             self.cur = f
-            for fr, (ind, b) in self.tabs.items():
+            for fr, (row, ind, ic, b, col, name, sub) in self.tabs.items():
                 on = fr is f
-                ind.config(bg=C_ACC if on else C_SIDE)
-                b.config(bg=C_CARD if on else C_SIDE, fg=C_TXT if on else C_SUB)
-                b._base = b.cget('bg')
+                tint = mix(C_SIDE, col, 0.16) if on else C_SIDE
+                for x in (row, ic, b):
+                    x.config(bg=tint)
+                ind.config(bg=col if on else C_SIDE)
+                ic.config(fg=col if on else mix(col, C_SIDE, 0.35))
+                b.config(fg=C_TXT if on else C_SUB, activebackground=tint)
+                b._base = tint
+                if on:
+                    self.banner.set(name, sub, col)
             if f is self.f_set and not self.set_done:
                 self.run_check()
             if f is self.f_info and not self.info_done:
@@ -167,16 +175,37 @@ class App:
                 self.ev_dirty = True
                 self.refresh_analysis()
 
-        for t, f in (('★   Gelişim', self.f_pg), ('◉   Canlı', self.f_live), ('▤   Görev Yöneticisi', self.f_tm), ('◧   Analiz', self.f_an), ('◈   Ayar Kontrolü', self.f_set),
-                     ('▦   Sistem Bilgisi', self.f_info), ('⚡   Donanım Testi', self.f_hw), ('♪   Takım Sesi', self.f_vc),
-                     ('▷   Maç Tekrarı', self.f_rp),
-                     ('◎   PUBG Hesap', self.f_acc)):
-            row = tk.Frame(nav, bg=C_SIDE); row.pack(fill='x', pady=1)
+        TABS = (('★', 'Gelişim', self.f_pg, C_GOLD, 'Zayıf yönlerin, çalışma planın ve hedeflerin · maçlarından otomatik'),
+                ('◉', 'Canlı', self.f_live, C_OK, 'FPS, takılma, sıcaklık, yük ve ağ · oyun sırasında saniyede bir'),
+                ('▤', 'Görev Yöneticisi', self.f_tm, C_ACC, 'İşlemci, bellek, disk, ağ ve ekran kartı · Windows sayaçları'),
+                ('◧', 'Analiz', self.f_an, C_VIO, 'Performans testi, takılma kaydı ve kaynak kullanan programlar'),
+                ('◈', 'Ayar Kontrolü', self.f_set, C_ORG, 'PUBG, Windows, fare ve klavye ayarların önerilenlerle karşılaştırılır'),
+                ('▦', 'Sistem Bilgisi', self.f_info, C_TEAL, 'İşlemci, ekran kartı, bellek, disk ve ekran'),
+                ('⚡', 'Donanım Testi', self.f_hw, C_PINK, 'İşlemci, RAM ve disk testi · önceki sonuçlarla karşılaştırma'),
+                ('♪', 'Takım Sesi', self.f_vc, C_INDIGO, 'Mikrofon, PUBG ve Discord ses ayarları'),
+                ('▷', 'Maç Tekrarı', self.f_rp, C_BLUE, 'Maçlarını haritada oynat · maç sonu koç raporu'),
+                ('◎', 'PUBG Hesap', self.f_acc, '#e879f9', 'API anahtarı, istatistikler ve son maçlar'))
+        for icon, name, f, col, sub in TABS:
+            row = tk.Frame(nav, bg=C_SIDE, cursor='hand2'); row.pack(fill='x', pady=1, padx=(0, 10))
             ind = tk.Frame(row, bg=C_SIDE, width=px(4)); ind.pack(side='left', fill='y')
-            b = sbtn(row, t, lambda f=f: show(f), fg=C_SUB, font=(F_UI, 11, 'bold'))
-            b.config(pady=6, padx=16)
-            b.pack(side='left', fill='x', expand=True, padx=(0, 10))
-            self.tabs[f] = (ind, b)
+            ic = tk.Label(row, text=icon, bg=C_SIDE, fg=col, font=(F_UI, 12, 'bold'), width=2, cursor='hand2')
+            ic.pack(side='left', padx=(12, 2))
+            b = tk.Button(row, text=name, command=lambda f=f: show(f), bg=C_SIDE, fg=C_SUB, relief='flat', bd=0,
+                          font=(F_UI, 11, 'bold'), anchor='w', padx=6, pady=7, cursor='hand2', activeforeground=C_TXT)
+            b.pack(side='left', fill='x', expand=True)
+            for x in (row, ic):
+                x.bind('<Button-1>', lambda e, f=f: show(f))
+
+            def over(e, f=f, on=True):
+                r_, _i, ic_, b_, col_, _n, _s = self.tabs[f]
+                if self.cur is not f:
+                    bg = mix(C_SIDE, col_, 0.08) if on else C_SIDE
+                    for x in (r_, ic_, b_):
+                        x.config(bg=bg)
+            for x in (row, ic, b):
+                x.bind('<Enter>', over, add='+')
+                x.bind('<Leave>', lambda e, f=f: over(e, f, False), add='+')
+            self.tabs[f] = (row, ind, ic, b, col, name, sub)
         self.set_done = False
         self.info_done = False
 
@@ -215,7 +244,7 @@ class App:
         self.txt = textbox(self.f_set)
         bb = tk.Frame(self.f_set, bg=self.BG); bb.pack(fill='x', padx=12, pady=(0, 8))
         btn(bb, '↻  Tekrar kontrol et', self.run_check).pack(side='left')
-        btn(bb, '✔  Önerilenleri uygula (yedek alır)', self.run_apply, '#1f4d3a').pack(side='right')
+        btn(bb, '✔  Önerilenleri uygula (yedek alır)', self.run_apply, '#047857').pack(side='right')
         # Sistem bilgisi sekmesi
         self.itxt = textbox(self.f_info)
         ib = tk.Frame(self.f_info, bg=self.BG); ib.pack(fill='x', padx=12, pady=(0, 8))
@@ -542,7 +571,7 @@ class App:
             hover(tk.Button(foot, text='in  LinkedIn', command=lambda: os.startfile(LINKEDIN), bg='#0a66c2', fg='white',
                             relief='flat', bd=0, font=(F_UI, 9, 'bold'), padx=12, pady=3, cursor='hand2',
                             activebackground='#004182', activeforeground='white'), '#004182').pack(side='left', padx=10)
-        tk.Button(foot, text='Tamam', command=w.destroy, bg=C_ACC, fg='#0e1014', relief='flat', bd=0, font=(F_UI, 10, 'bold'),
+        tk.Button(foot, text='Tamam', command=w.destroy, bg=C_ACC, fg='#0b0f17', relief='flat', bd=0, font=(F_UI, 10, 'bold'),
                   padx=18, pady=4).pack(side='right')
 
     def bg(self, work, done=None):
@@ -584,7 +613,7 @@ class App:
         top = tk.Frame(A, bg=C_BG); top.pack(fill='x', padx=12, pady=(8, 4))
         mk = lambda t, c, bg=C_CARD: tk.Button(top, text=t, command=c, bg=bg, fg=C_TXT, relief='flat', bd=0,
                                               font=(F_UI, 10, 'bold'), padx=14, pady=6, cursor='hand2')
-        mk('▶  60 sn performans testi', self.start_bench, '#1f4d6b').pack(side='left')
+        mk('▶  60 sn performans testi', self.start_bench, '#0369a1').pack(side='left')
         mk('⚡  PUBG önceliği: Yüksek', self.boost).pack(side='left', padx=6)
         self.an_state = tk.Label(top, text='Ayar değiştirmeden önce ve sonra test yap, fark aşağıda yüzde olarak çıkar.',
                                  bg=C_BG, fg=C_SUB, font=(F_UI, 9))
@@ -740,7 +769,7 @@ class App:
                                                          activebackground=C_LINE, activeforeground=C_TXT))
         mk('↻  Tekrar kontrol et', self.run_voice).pack(side='left')
         mk('⚙  Windows ses ayarları', lambda: os.startfile('ms-settings:sound')).pack(side='left', padx=6)
-        mk('✔  Önerilenleri uygula', self.apply_voice_ui, '#1f4d3a').pack(side='right')
+        mk('✔  Önerilenleri uygula', self.apply_voice_ui, '#047857').pack(side='right')
 
     def run_voice(self, then=None):
         if getattr(self, 'vc_busy', False):
@@ -789,7 +818,7 @@ class App:
                                 activeforeground=C_TXT))
             b.pack(side='left', padx=(0, 6))
             return b
-        self.hw_btns = [mk('▶  Tam test (~1 dk)', 'all', '#1f4d6b'), mk('Sensör kontrolü', 'sensor'), mk('İşlemci', 'cpu'),
+        self.hw_btns = [mk('▶  Tam test (~1 dk)', 'all', '#0369a1'), mk('Sensör kontrolü', 'sensor'), mk('İşlemci', 'cpu'),
                         mk('RAM', 'ram'), mk('Disk', 'disk')]
         self.hw_state = tk.Label(A, text='Testler PUBG kapalıyken yapılır. Sensör kontrolü her zaman çalışır.',
                                  bg=C_BG, fg=C_SUB, font=(F_UI, 9), anchor='w')
@@ -1048,23 +1077,19 @@ class App:
         A = self.pg_in
         self.pg_busy, self.pg_dirty, self.pg_time = False, False, 0
         hd = tk.Frame(A, bg=C_BG); hd.pack(fill='x', padx=12, pady=(10, 0))
-        tk.Label(hd, text='Gelişim', bg=C_BG, fg=C_TXT, font=(F_UI, 14, 'bold'), anchor='w').pack(side='left')
         self.pg_sub = tk.Label(hd, text='', bg=C_BG, fg=C_SUB, font=(F_UI, 9), anchor='w')
-        self.pg_sub.pack(side='left', padx=10, pady=(4, 0))
+        self.pg_sub.pack(side='left')
         tk.Label(A, text='Maçlarından en çok geride olduğun alanları bulur ve her biri için çalışma planı verir. Resmî PUBG verisi, '
                          'maç bittikten sonra; oyuna dokunmaz. Her yeni maçla güncellenir.',
                  bg=C_BG, fg=C_SUB, font=(F_UI, 9), anchor='w', justify='left', wraplength=px(900)).pack(fill='x', padx=12)
         top = tk.Frame(A, bg=C_BG); top.pack(fill='x', padx=12, pady=(8, 4))
 
-        def b(text, cmd, bg=C_CARD):
-            return hover(tk.Button(top, text=text, command=cmd, bg=bg, fg=C_TXT, relief='flat', bd=0, font=(F_UI, 10, 'bold'),
-                                   padx=14, pady=6, cursor='hand2', activebackground=C_LINE, activeforeground=C_TXT))
-        b('↻  Maçlarımı analiz et', self.run_progress, '#1f4d6b').pack(side='left')
-        b('▤  Ayrıntılı rapor', self.open_progress).pack(side='left', padx=(6, 0))
-        b('◎  İniş ve ölüm haritası', self.open_heatmap).pack(side='left', padx=(6, 0))
+        cbtn(top, '↻  Maçlarımı analiz et', self.run_progress, C_GOLD).pack(side='left')
+        cbtn(top, '▤  Ayrıntılı rapor', self.open_progress, C_ACC, solid=False).pack(side='left', padx=(8, 0))
+        cbtn(top, '◎  İniş ve ölüm haritası', self.open_heatmap, C_VIO, solid=False).pack(side='left', padx=(8, 0))
         self.pg_state = tk.Label(A, text='', bg=C_BG, fg=C_SUB, font=(F_UI, 9), anchor='w')
         self.pg_state.pack(fill='x', padx=12)
-        self.pg_bar = Bar(A, 600, 6); self.pg_bar.c.pack(anchor='w', padx=12, pady=(4, 6))
+        self.pg_bar = Bar(A, 600, 6, C_GOLD); self.pg_bar.c.pack(anchor='w', padx=12, pady=(4, 6))
         self.pg_body = tk.Frame(A, bg=C_BG); self.pg_body.pack(fill='both', expand=True, padx=12, pady=(0, 12))
         an = load_last()
         if an:
@@ -1088,7 +1113,7 @@ class App:
         def f():
             setl(self.pg_state, text=text, fg=col)
             if frac is not None:
-                self.pg_bar.set(frac, C_ACC if frac < 1 else C_OK)
+                self.pg_bar.set(frac, C_GOLD if frac < 1 else C_OK)
         self.root.after(0, f)
 
     def run_progress(self):
@@ -1145,17 +1170,22 @@ class App:
         else:
             tk.Label(B, text='Tüm ölçülerde hedeftesin.', bg=C_BG, fg=C_OK, font=(F_UI, 12, 'bold'), anchor='w').pack(fill='x', pady=8)
         for i, f in enumerate(an['focus']):
-            box = tk.Frame(B, bg=C_CARD, highlightthickness=1, highlightbackground=C_LINE); box.pack(fill='x', pady=4)
-            tk.Frame(box, bg=C_BAD if i == 0 else C_WARN, width=px(4)).pack(side='left', fill='y')
-            inn = tk.Frame(box, bg=C_CARD); inn.pack(side='left', fill='both', expand=True, padx=12, pady=8)
-            tk.Label(inn, text=f"{i + 1}.  {f['title']}", bg=C_CARD, fg=C_TXT, font=(F_UI, 12, 'bold'), anchor='w').pack(fill='x')
-            tk.Label(inn, text=f['why'], bg=C_CARD, fg=C_SUB, font=(F_UI, 10), anchor='w', justify='left', wraplength=W).pack(fill='x')
+            col = (C_BAD, C_ORG, C_WARN)[min(i, 2)]
+            bg = mix(C_CARD, col, 0.07)
+            box = tk.Frame(B, bg=bg, highlightthickness=1, highlightbackground=mix(C_LINE, col, 0.35)); box.pack(fill='x', pady=5)
+            tk.Frame(box, bg=col, width=px(5)).pack(side='left', fill='y')
+            badge = tk.Label(box, text=str(i + 1), bg=col, fg='#071018', font=(F_NUM, 16, 'bold'), width=2)
+            badge.pack(side='left', anchor='n', padx=(14, 0), pady=12)
+            inn = tk.Frame(box, bg=bg); inn.pack(side='left', fill='both', expand=True, padx=12, pady=10)
+            tk.Label(inn, text=f['title'], bg=bg, fg=col, font=(F_UI, 13, 'bold'), anchor='w').pack(fill='x')
+            tk.Label(inn, text=f['why'], bg=bg, fg=C_SUB, font=(F_UI, 10), anchor='w', justify='left', wraplength=W).pack(fill='x')
             for st in f['steps'][:3]:
-                tk.Label(inn, text='•  ' + st, bg=C_CARD, fg=C_TXT, font=(F_UI, 10), anchor='w', justify='left',
-                         wraplength=W).pack(fill='x', pady=(2, 0))
+                tk.Label(inn, text='›  ' + st, bg=bg, fg=C_TXT, font=(F_UI, 10), anchor='w', justify='left',
+                         wraplength=W).pack(fill='x', pady=(3, 0))
             if f.get('goal'):
-                tk.Label(inn, text='Hedef   ' + f['goal'], bg=C_CARD, fg=C_ACC, font=(F_UI, 10, 'bold'),
-                         anchor='w').pack(fill='x', pady=(6, 0))
+                g = tk.Frame(inn, bg=mix(bg, C_ACC, 0.12)); g.pack(anchor='w', pady=(8, 0))
+                tk.Label(g, text='◎  Hedef   ' + f['goal'], bg=g.cget('bg'), fg=C_ACC, font=(F_UI, 10, 'bold'),
+                         padx=10, pady=4).pack()
         head('ÖLÇÜLER' + (f"  ·  son {an['recentN']} maç, önceki {an['olderN']} maça göre" if an['olderN'] else ''))
         grid = tk.Frame(B, bg=C_BG); grid.pack(fill='x')
         for c in range(4):
@@ -1165,20 +1195,27 @@ class App:
 
             def fmt(v, u=u):
                 return fmt_val(v, u)
-            ok = (m['cur'] >= m['goal']) if m['hi'] else (m['cur'] <= m['goal'])
-            cell = tk.Frame(grid, bg=C_CARD, highlightthickness=1, highlightbackground=C_LINE)
+            v, g = m['cur'], m['goal']
+            prog = (v / g if m['hi'] else g / max(v, 0.01)) if v else 0
+            col = C_OK if prog >= 1 else (C_WARN if prog >= 0.75 else C_BAD)
+            cbg = mix(C_CARD, col, 0.06)
+            cell = tk.Frame(grid, bg=cbg, highlightthickness=1, highlightbackground=mix(C_LINE, col, 0.25))
             cell.grid(row=i // 4, column=i % 4, sticky='nsew', padx=3, pady=3)
-            tk.Label(cell, text=m['name'], bg=C_CARD, fg=C_SUB, font=(F_UI, 8), anchor='w').pack(fill='x', padx=10, pady=(6, 0))
-            row = tk.Frame(cell, bg=C_CARD); row.pack(fill='x', padx=10, pady=(0, 6))
-            tk.Label(row, text=fmt(m['cur']), bg=C_CARD, fg=C_OK if ok else C_TXT, font=(F_NUM, 16, 'bold')).pack(side='left')
+            tk.Frame(cell, bg=col, height=px(3)).pack(fill='x')
+            tk.Label(cell, text=m['name'], bg=cbg, fg=C_SUB, font=(F_UI, 8), anchor='w').pack(fill='x', padx=10, pady=(6, 0))
+            row = tk.Frame(cell, bg=cbg); row.pack(fill='x', padx=10, pady=(0, 2))
+            tk.Label(row, text=fmt(v), bg=cbg, fg=col, font=(F_NUM, 17, 'bold')).pack(side='left')
             tr = {'up': ('▲', C_OK), 'down': ('▼', C_BAD), 'flat': ('●', C_SUB)}.get(m['trend'])
             if tr:
-                tk.Label(row, text=f"  {tr[0]} önce {fmt(m['prev'])}", bg=C_CARD, fg=tr[1], font=(F_UI, 9)).pack(side='left', pady=(4, 0))
-            tk.Label(row, text=f"hedef {fmt(m['goal'])}", bg=C_CARD, fg=C_SUB, font=(F_UI, 8)).pack(side='right', pady=(6, 0))
+                tk.Label(row, text=f"  {tr[0]} önce {fmt(m['prev'])}", bg=cbg, fg=tr[1], font=(F_UI, 9)).pack(side='left', pady=(4, 0))
+            tk.Label(row, text=f"hedef {fmt(g)}", bg=cbg, fg=C_SUB, font=(F_UI, 8)).pack(side='right', pady=(6, 0))
+            bar = Bar(cell, 220, 4, col); bar.c.config(bg=cbg); bar.c.pack(fill='x', padx=10, pady=(0, 8))
+            bar.c.bind('<Configure>', lambda e, b=bar, p=min(1, prog), c=col: b.fill(e.width, p, c))
         if an['strengths']:
             head('İYİ GİDENLER')
-            tk.Label(B, text='  ·  '.join(an['strengths']), bg=C_BG, fg=C_OK, font=(F_UI, 10), anchor='w', justify='left',
-                     wraplength=W).pack(fill='x')
+            sg = tk.Frame(B, bg=C_BG); sg.pack(fill='x')
+            for t_ in an['strengths']:
+                tk.Label(sg, text='✔  ' + t_, bg=mix(C_BG, C_OK, 0.14), fg=C_OK, font=(F_UI, 10, 'bold'), padx=10, pady=4).pack(side='left', padx=(0, 6))
         if an['sessions']:
             s = an['sessions'][0]
             head('SON OTURUM')
@@ -1192,12 +1229,11 @@ class App:
     def build_replay_tab(self):
         A = self.f_rp
         self.rp_done, self.rp_busy, self.rp_rows = False, False, []
-        tk.Label(A, text='Maç tekrarı', bg=C_BG, fg=C_TXT, font=(F_UI, 12, 'bold'), anchor='w').pack(fill='x', padx=12, pady=(10, 0))
         tk.Label(A, text='Son maçlarını haritada oynat: herkesin hareketi, mavi bölge, atışlar ve öldürmeler. Resmî PUBG verisiyle, '
                          'maç bittikten ~1 dakika sonra hazır olur. Tekrar tarayıcıda açılır.',
                  bg=C_BG, fg=C_SUB, font=(F_UI, 9), anchor='w', justify='left', wraplength=px(900)).pack(fill='x', padx=12)
         top = tk.Frame(A, bg=C_BG); top.pack(fill='x', padx=12, pady=(8, 4))
-        hover(tk.Button(top, text='↻  Son maçları getir', command=self.load_matches, bg='#1f4d6b', fg=C_TXT, relief='flat', bd=0,
+        hover(tk.Button(top, text='↻  Son maçları getir', command=self.load_matches, bg='#0369a1', fg=C_TXT, relief='flat', bd=0,
                         font=(F_UI, 10, 'bold'), padx=14, pady=6, cursor='hand2', activebackground=C_LINE,
                         activeforeground=C_TXT)).pack(side='left')
         hover(tk.Button(top, text='◎  İniş ve ölüm haritası', command=self.open_heatmap, bg=C_CARD, fg=C_TXT, relief='flat', bd=0,
@@ -1299,8 +1335,8 @@ class App:
                  bg=C_CARD, fg=C_TXT, font=(F_UI, 10, 'bold'), anchor='w').pack(fill='x')
         tk.Label(info, text=f"{when}  ·  {m['kills']} öldürme  ·  {m['dmg']:.0f} hasar  ·  {m['dur'] // 60} dk", bg=C_CARD, fg=C_SUB,
                  font=(F_UI, 9), anchor='w').pack(fill='x')
-        b = hover(tk.Button(f, text='▶  Tekrarı aç', bg=C_ACC, fg='#0e1014', relief='flat', bd=0, font=(F_UI, 10, 'bold'), padx=14,
-                            pady=5, cursor='hand2', activebackground='#7ad3ff'), '#7ad3ff')
+        b = hover(tk.Button(f, text='▶  Tekrarı aç', bg=C_ACC, fg='#0b0f17', relief='flat', bd=0, font=(F_UI, 10, 'bold'), padx=14,
+                            pady=5, cursor='hand2', activebackground='#7dd3fc'), '#7dd3fc')
         b.config(command=lambda: self.open_replay(m, b))
         b.pack(side='right', padx=10)
         if not m.get('tel'):
@@ -1335,8 +1371,8 @@ class App:
         self.bg(work, done)
 
     # ---------------- Görev Yöneticisi sekmesi ----------------
-    TM_COL = {'cpu': ('#4cc2ff', '#13304a'), 'mem': ('#b57cff', '#2c1f45'), 'disk': ('#5ad17a', '#16331f'),
-              'net': ('#e8a33d', '#3a2a12'), 'gpu': ('#4cc2ff', '#13304a')}
+    TM_COL = {'cpu': ('#38bdf8', '#13304a'), 'mem': ('#b57cff', '#2c1f45'), 'disk': ('#5ad17a', '#16331f'),
+              'net': ('#e8a33d', '#3a2a12'), 'gpu': ('#38bdf8', '#13304a')}
 
     def build_tm_tab(self):
         A = self.f_tm
@@ -1518,7 +1554,7 @@ class App:
             caption(R, 'Bellek kullanımı', f"{HW.get('ram_gb', 0)} GB")
             graph(R, 'mem', 220, psutil.virtual_memory().total / (1 << 30))
             tk.Label(R, text='Bellek bileşimi', bg=C_BG, fg=C_SUB, font=(F_UI, 9), anchor='w').pack(fill='x', pady=(8, 1))
-            self.tm_comp = tk.Canvas(R, height=px(34), bg='#11151c', highlightthickness=1, highlightbackground=col)
+            self.tm_comp = tk.Canvas(R, height=px(34), bg='#0f141d', highlightthickness=1, highlightbackground=col)
             self.tm_comp.pack(fill='x')
         elif kind == 'disk':
             caption(R, 'Etkin süre', '%100')
@@ -1665,7 +1701,7 @@ class App:
                 used_ = s['memused'] - s['modified']
                 x = 0
                 for v, colr in ((used_, '#7d4fd1'), (s['modified'], '#a8323e'), (s['sb1'] + s['sb2'] + s['sb3'], '#4a3a6e'),
-                                (tot - s['memused'] - (s['sb1'] + s['sb2'] + s['sb3']), '#11151c')):
+                                (tot - s['memused'] - (s['sb1'] + s['sb2'] + s['sb3']), '#0f141d')):
                     ww = w * max(0, v) / tot
                     c.create_rectangle(x, 0, x + ww, h, fill=colr, outline='#b57cff')
                     x += ww
@@ -1704,7 +1740,7 @@ class App:
         self.e_name.grid(row=1, column=1, padx=6, sticky='w', pady=(6, 0)); self.e_name.insert(0, cfg.get('name', ''))
         tk.Label(row, text='(boş bırakırsan bu bilgisayardaki PUBG hesabı kullanılır)', bg=C_CARD, fg=C_SUB,
                  font=(F_UI, 8)).grid(row=2, column=1, sticky='w', padx=6)
-        tk.Button(row, text='Bilgileri getir', command=self.get_account, bg='#1f4d6b', fg=C_TXT, relief='flat', bd=0,
+        tk.Button(row, text='Bilgileri getir', command=self.get_account, bg='#0369a1', fg=C_TXT, relief='flat', bd=0,
                   font=(F_UI, 10, 'bold'), padx=14, pady=5, cursor='hand2').grid(row=0, column=2, rowspan=2, padx=10)
         lk = tk.Label(f, text='Ücretsiz API anahtarı almak için: developer.pubg.com → Sign in (Steam) → Create App → API key  (tıkla)',
                       bg=C_CARD, fg=C_ACC, font=(F_UI, 9, 'underline'), cursor='hand2')

@@ -433,19 +433,21 @@ PROGRESS_HTML = r'''<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gelişim Raporu · PUBG İzleyici</title>
 <style>
-:root{--bg:#0e1014;--card:#161a21;--card2:#1d222b;--line:#262b36;--txt:#e8eaed;--sub:#8b93a1;--acc:#4cc2ff;--ok:#3ddc84;--warn:#ffc845;--bad:#ff5c5c}
+:root{--bg:#0b0f17;--card:#151b26;--card2:#1b2332;--line:#243044;--txt:#eef2f8;--sub:#8e9bb3;--acc:#38bdf8;--ok:#34d399;--warn:#fbbf24;--bad:#f87171}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.5 "Segoe UI",system-ui,sans-serif}
-header{display:flex;align-items:baseline;gap:14px;padding:18px 28px;border-bottom:1px solid var(--line);background:#0b0d11;flex-wrap:wrap}
-header .logo{font:700 20px "Bahnschrift","Segoe UI";color:var(--acc)}
+header{display:flex;align-items:baseline;gap:14px;padding:22px 28px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:linear-gradient(90deg,rgba(242,169,0,.22),rgba(56,189,248,.08) 55%,var(--bg))}
+header .logo{font:700 22px "Bahnschrift","Segoe UI";color:#f2a900}
 header h1{font-size:18px;margin:0}
 header .s{color:var(--sub);font-size:13px}
 main{max-width:1180px;margin:0 auto;padding:22px 28px 60px}
-h2{font-size:15px;margin:28px 0 10px;letter-spacing:.2px}
+h2{font-size:15px;margin:30px 0 10px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
+h2::before{content:"";width:4px;height:16px;border-radius:2px;background:linear-gradient(#f2a900,#38bdf8)}
 h2 .s{color:var(--sub);font-weight:400;font-size:13px;margin-left:6px}
 .focus{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
-.fc{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:12px;padding:14px 16px}
-.fc:first-child{border-left-color:var(--bad)}
+.fc{--c:var(--warn);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 14%,var(--card)),var(--card) 45%);border:1px solid color-mix(in srgb,var(--c) 35%,var(--line));border-top:3px solid var(--c);border-radius:14px;padding:14px 16px}
+.fc:nth-child(1){--c:var(--bad)}.fc:nth-child(2){--c:#fb923c}.fc:nth-child(3){--c:var(--warn)}
+.fc .no{color:var(--c)!important}
 .fc .no{color:var(--sub);font:700 12px "Segoe UI";letter-spacing:1px;text-transform:uppercase}
 .fc h3{margin:2px 0 6px;font-size:17px}
 .fc .why{color:#cfd3da}
@@ -454,11 +456,11 @@ h2 .s{color:var(--sub);font-weight:400;font-size:13px;margin-left:6px}
 .good{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:12px;padding:10px 16px}
 .good li{margin:3px 0}
 table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-th,td{padding:8px 12px;text-align:left;border-bottom:1px solid #20252e}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid #1e2738}
 th{color:var(--sub);font-weight:600;font-size:12px;background:var(--card2)}
 td.n{font:600 15px "Bahnschrift","Segoe UI";white-space:nowrap}
 .up{color:var(--ok)}.down{color:var(--bad)}.flat{color:var(--sub)}
-.bar{height:8px;border-radius:4px;background:#232a35;overflow:hidden;min-width:80px}.bar i{display:block;height:100%;border-radius:4px}
+.bar{height:8px;border-radius:4px;background:#222c3d;overflow:hidden;min-width:80px}.bar i{display:block;height:100%;border-radius:4px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:860px){.two{grid-template-columns:1fr}}
 .chart{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
@@ -527,7 +529,7 @@ function chart(id, key, invert, col) {
   const vals = pts.filter(v => v != null); if (!vals.length) return;
   const max = Math.max(...vals) * 1.08 || 1, min = invert ? 1 : 0;
   const X = i => 8 + i * (w - 16) / Math.max(1, n - 1), Y = v => invert ? 6 + (v - min) / (max - min) * (h - 14) : h - 8 - v / max * (h - 16);
-  g.strokeStyle = '#20252e'; g.lineWidth = 1;
+  g.strokeStyle = '#1e2738'; g.lineWidth = 1;
   for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(0, h * i / 4); g.lineTo(w, h * i / 4); g.stroke(); }
   g.fillStyle = col + '88';
   pts.forEach((v, i) => { if (v != null) { g.beginPath(); g.arc(X(i), Y(v), 2.6, 0, 7); g.fill(); } });
@@ -538,7 +540,7 @@ function chart(id, key, invert, col) {
   return vals;
 }
 const draw = () => {
-  const a = chart('c1', 'dmg', false, '#4cc2ff'), b = chart('c2', 'rank', true, '#3ddc84');
+  const a = chart('c1', 'dmg', false, '#38bdf8'), b = chart('c2', 'rank', true, '#34d399');
   if (a) $('c1s').textContent = 'ort. ' + Math.round(a.reduce((s, x) => s + x, 0) / a.length);
   if (b) $('c2s').textContent = 'ort. #' + (b.reduce((s, x) => s + x, 0) / b.length).toFixed(1);
 };
