@@ -328,6 +328,128 @@ def _local(t):
     return t.astimezone().strftime('%d.%m.%Y %H:%M')
 
 
+def play_guide(ps, allv, cur, prev, causes, killers, weapons, ses, focus):
+    """'Nasıl oynamalısın': maç verilerinden çıkan, aşama aşama oyun planı (iniş, yakın mesafe, konum, ilk çatışma,
+    silahlar, oturumlar) ve haftanın hedefleri. Sadece verinin desteklediği bölümler eklenir."""
+    v = allv
+    solo = sum(1 for p in ps if 'solo' in (p.get('mode') or '')) > len(ps) / 2
+    mate = 'tek başına' if solo else 'takım arkadaşınla'
+    sec = []
+    cp = {c['k']: c['pct'] for c in causes}
+    close = cp.get('close') or 0
+
+    # özet: asıl sorun ne
+    nice = v['acc'] is not None and v['acc'] >= 20
+    if nice and ((v['early'] or 0) > 30 or (v['ratio'] or 9) < 1 or close >= 50):
+        summary = (f"Sorun nişan değil, nerede ve ne zaman savaştığın. İsabet oranın %{v['acc']}; hedefin üstünde. "
+                   'Ama ' + ', '.join(x for x in (
+                       f"maçlarının ilk 3 dakikada bitme oranı %{v['early']}" if (v['early'] or 0) > 30 else '',
+                       f"30 metrenin altında ölme oranın %{close}" if close >= 50 else '',
+                       f"verdiğin hasar aldığının {v['ratio']} katı" if (v['ratio'] or 9) < 1 else '') if x) + '.')
+    elif v['acc'] is not None and v['acc'] < 15:
+        summary = f"Önce nişan: isabet oranın %{v['acc']}. Kısa seriler ve sekmeme kontrolü ile başla, konum ikinci adım."
+    else:
+        summary = 'Genel tablo dengeli; aşağıdaki maddeler seni bir üst seviyeye taşır.'
+
+    # 1. iniş
+    if (v['early'] or 0) > 20:
+        bad, good = {}, {}
+        for p in ps:
+            n = p.get('landName')
+            if not n:
+                continue
+            if p['death'] and p['death']['phase'] == 'early':
+                bad[n] = bad.get(n, 0) + 1
+            else:
+                g = good.setdefault(n, [0, 0]); g[0] += 1; g[1] += p['rank'] or 50
+        hot = sorted(bad.items(), key=lambda kv: -kv[1])[:3]
+        safe = sorted(((r / c, n, c) for n, (c, r) in good.items() if c >= 2 and n not in dict(hot)))[:3]
+        tips = []
+        if hot:
+            tips.append('Bir süre bu yerlere inme: ' + ', '.join(f'{n} ({c} erken ölüm)' for n, c in hot) + '.')
+        if safe:
+            tips.append('Sende iyi giden iniş yerleri: ' + ', '.join(f'{n} (ort. #{round(r)})' for r, n, _c in safe) + '.')
+        tips += ['Kalabalık bir bölgenin 300–500 m yanına in; 2–3 dakikada silah ve 2. seviye zırh topla, sonra savaşa git.',
+                 'Paraşütte çevrendeki takımları say: 3 takımdan fazlaysa iniş yerini değiştir.']
+        if not solo:
+            tips.append('İlk binaya tek başına girme: takım arkadaşınla aynı ya da yan yana iki binaya in.')
+        tips.append("'İniş ve ölüm haritası'nda iyi sonuç aldığın bölgeler yeşil; iniş yerini oradan seç.")
+        sec.append({'key': 'land', 'icon': '⬇', 'title': 'İniş: en büyük kayıp',
+                    'why': f"İnişten sonraki 3 dakikada ölme oranın: %{v['early']}"
+                           + (f" (son {len(ps[:10])} maçta %{cur['early']})" if cur.get('early') is not None else '') + '.',
+                    'tips': tips})
+
+    # 2. yakın mesafe
+    if close >= 40:
+        kw = ', '.join(k['w'] for k in killers[:4])
+        sec.append({'key': 'close', 'icon': '⌖', 'title': 'Yakın mesafe',
+                    'why': f"30 metrenin altında ölme oranın: %{close}" + (f'; en çok {kw} ile öldürülüyorsun' if kw else '')
+                           + '. Seni bina içinde ve köşelerde yakalıyorlar.',
+                    'tips': ['Kapıya ve köşeye koşarak girme: yaklaşırken eğil, köşeyi açıyla yavaş yavaş aç (nişanı önceden kafa hizasında tut).',
+                             'Düşmanı duyunca siper al ve onun gelmesini bekle; bekleyen taraf çoğu zaman kazanır.',
+                             'Can 50 altındayken yeni çatışma açma; önce sağlık, sonra kavga.']})
+
+    # 3. konum
+    if v['ratio'] is not None and v['ratio'] < 1:
+        sec.append({'key': 'pos', 'icon': '▲', 'title': 'Konum',
+                    'why': f"Verdiğin hasar aldığının {v['ratio']} katı"
+                           + (f" (son maçlarda {cur['ratio']})" if cur.get('ratio') is not None else '') + '. Çoğu çatışmada daha çok hasar alıyorsun.',
+                    'tips': ['Açık alanda değil, siperin arkasından ve mümkünse yüksekten ateş et.',
+                             '2–3 seri attıktan sonra yer değiştir; aynı pencerede durursan sana döner.',
+                             'Açık alanı geçmen gerekiyorsa önce duman at.']})
+
+    # 4. ilk çatışma
+    fw, ini = v['firstWin'], v['init']
+    if (fw is not None and fw < 50) or (ini is not None and ini < 50):
+        why = []
+        if fw is not None:
+            why.append(f'İlk çatışmayı kazanma oranın: %{fw}')
+        if ini is not None:
+            why.append(f'Çatışmalarda ilk vuran olma oranın: %{ini}')
+        sec.append({'key': 'first', 'icon': '⚔', 'title': 'İlk çatışma',
+                    'why': '. '.join(why) + '. Maçın çoğu zaman ilk çatışmada bitiyor.',
+                    'tips': ['Tam can ve en az 2. seviye zırh olmadan çatışma açma.',
+                             f'{mate.capitalize()} aynı anda vur; biri öne çıkıp tek başına ateş açarsa ikiniz de kaybedersiniz.'
+                             if not solo else 'Tek başınaysan çatışmayı sen seç: önce sen gör, önce sen vur.',
+                             'Düşmanı ilk sen gördüysen hemen ateş etme: siperini ve kaçış yolunu ayarla, sonra başlat.']})
+
+    # 5. silahlar
+    ws = [w for w in weapons if w['hits'] >= 10]
+    if ws:
+        for w in ws:
+            w['hp'] = _pct(w['hs'], w['hits']) or 0
+        best = sorted(ws, key=lambda w: -w['hp'])[:3]
+        most = max(ws, key=lambda w: w['n'])
+        tips = ['Kafa vuruşu oranın en iyi olan silahlar: ' + ', '.join(f"{w['w']} %{w['hp']}" for w in best) + '.']
+        if most['w'] not in [b['w'] for b in best] and most['hp'] < best[0]['hp']:
+            tips.append(f"En çok {most['w']} kullanıyorsun ama kafa oranı %{most['hp']}. Yakın mesafe için "
+                        f"{next((b['w'] for b in best if b['w'] not in ('M24', 'Kar98k', 'AWM', 'Mosin Nagant', 'Lynx AMR')), best[0]['w'])} dene.")
+        if any(b['w'] in ('M24', 'Kar98k', 'AWM', 'Mosin Nagant') for b in best):
+            tips.append('Keskin nişancı tüfeğinde iyisin: uzak mesafede onu yanında taşı.')
+        if cur.get('hsPct') is not None and prev.get('hsPct') and cur['hsPct'] < prev['hsPct'] * 0.7:
+            tips.append(f"Kafa vuruşu oranın son maçlarda %{prev['hsPct']} → %{cur['hsPct']} düştü: nişanı göğüs değil kafa hizasında tut.")
+        sec.append({'key': 'gun', 'icon': '✦', 'title': 'Silahların', 'why': 'Son 50 maçta silah silah isabet ve kafa vuruşu.',
+                    'tips': tips})
+
+    # 6. oturumlar
+    if len(ses) >= 3:
+        bs = max(ses, key=lambda x: (x['top10'] or 0, -(x['rank'] or 99)))
+        tips = [f"En iyi oturumun {bs['start']} ({bs['n']} maç): ilk 10 oranı %{bs['top10']}, ortalama sıra #{round(bs['rank'] or 0)}."]
+        last = ses[0]
+        if not last['better']:
+            tips.append(f"Son oturumun ({last['start']}, {last['n']} maç) ortalamanın altında: sıra #{round(last['rank'] or 0)}, maç başı hasar {last['dmg']}.")
+        down = sum(1 for k in ('dmg', 'kills', 'rank') if cur.get(k) is not None and prev.get(k)
+                   and ((cur[k] < prev[k]) if k != 'rank' else (cur[k] > prev[k])))
+        if down >= 2:
+            tips.append(f"Son maçlarda düşüş var (hasar {prev['dmg']} → {cur['dmg']}); yorgunluk ya da sinir etkisi olabilir.")
+        tips.append('Üst üste 2–3 kötü maç gelince ara ver; oturumları 6–8 maçla sınırla.')
+        sec.append({'key': 'ses', 'icon': '◷', 'title': 'Oyun oturumları', 'why': 'Ne zaman ve ne kadar oynadığın da sonucu etkiliyor.',
+                    'tips': tips})
+
+    week = [f['goal'] for f in focus[:2] if f.get('goal')]
+    return {'summary': summary, 'sections': sec, 'week': week}
+
+
 def progress_analysis(nm, ps):
     """Tüm profillerden gelişim raporu: son 10 maç ile öncekiler, 3 odak, güçlü yanlar, oturum ve silah özetleri."""
     recent, older = ps[:10], ps[10:50]
@@ -385,7 +507,9 @@ def progress_analysis(nm, ps):
                'first': p['first'], 'death': CAUSES.get((p['death'] or {}).get('cause'), '') if p['death'] else '',
                'by': (p['death'] or {}).get('by', ''), 'id': p['id']} for p in reversed(ps[:50])]
     first = min((p['date'] for p in ps), default='')
-    return {'name': nm, 'n': len(ps), 'since': first[:10], 'recentN': len(recent), 'olderN': len(older), 'focus': focus,
+    kl = sorted(({'w': k, 'n': n} for k, n in killers.items()), key=lambda x: -x['n'])[:6]
+    guide = play_guide(ps[:50], allv, cur, prev, causes, kl, weapons[:8], ses, focus)
+    return {'guide': guide, 'name': nm, 'n': len(ps), 'since': first[:10], 'recentN': len(recent), 'olderN': len(older), 'focus': focus,
             'strengths': strengths, 'metrics': metrics, 'causes': causes,
             'killers': sorted(({'w': k, 'n': n} for k, n in killers.items()), key=lambda x: -x['n'])[:6],
             'weapons': [{'w': w['w'], 'n': w['n'], 'dmg': w['dmg'], 'hits': w['hits'], 'hsPct': _pct(w['hs'], w['hits'])}
@@ -452,6 +576,14 @@ h2 .s{color:var(--sub);font-weight:400;font-size:13px;margin-left:6px}
 .fc h3{margin:2px 0 6px;font-size:17px}
 .fc .why{color:#cfd3da}
 .fc ol{margin:10px 0 8px;padding-left:20px}.fc li{margin:4px 0}
+.sum{background:linear-gradient(100deg,rgba(242,169,0,.16),var(--card) 60%);border:1px solid rgba(242,169,0,.35);border-left:5px solid #f2a900;border-radius:14px;padding:14px 18px;margin-top:18px}
+.sum .k{color:#f2a900;font:700 12px "Segoe UI";letter-spacing:1px}.sum p{margin:4px 0 8px;font-size:16px;font-weight:600}
+.sum .wk span{display:inline-block;background:rgba(56,189,248,.14);color:var(--acc);border-radius:8px;padding:4px 10px;margin:2px 6px 2px 0;font-weight:600;font-size:13px}
+.guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:12px}
+.gc{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 12%,var(--card)),var(--card) 50%);border:1px solid color-mix(in srgb,var(--c) 30%,var(--line));border-top:3px solid var(--c);border-radius:14px;padding:14px 16px}
+.gc h3{margin:0 0 4px;font-size:16px;color:var(--c)}.gc .why{color:var(--sub);font-size:13px}
+.gc ul{margin:8px 0 0;padding-left:0;list-style:none}.gc li{margin:5px 0;padding-left:16px;position:relative}
+.gc li::before{content:"›";position:absolute;left:0;color:var(--c);font-weight:700}
 .fc .goal{background:var(--card2);border-radius:8px;padding:7px 10px;font-weight:600;color:var(--acc)}
 .good{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:12px;padding:10px 16px}
 .good li{margin:3px 0}
@@ -474,8 +606,11 @@ canvas{width:100%;height:170px;display:block}
 <body>
 <header><div class="logo">PUBG</div><h1>Gelişim Raporu</h1><div class="s" id="sub"></div></header>
 <main>
+  <div class="sum" id="sum" hidden></div>
   <h2>Bu hafta neye çalışmalısın<span class="s">En çok geride olduğun 3 alan, sırayla</span></h2>
   <div class="focus" id="focus"></div>
+  <div id="gwrap" hidden><h2>Nasıl oynamalısın<span class="s">Maçlarından çıkan oyun planı</span></h2>
+  <div class="guide" id="guide"></div></div>
   <h2>İyi gidenler</h2>
   <div class="good"><ul id="good"></ul></div>
   <h2>Ölçüler<span class="s" id="cmp"></span></h2>
@@ -511,6 +646,17 @@ $('focus').innerHTML = D.focus.length ? D.focus.map((f, i) => `<div class="fc"><
   <div class="why">${esc(f.why)}</div><ol>${f.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
   ${f.goal ? `<div class="goal">Hedef: ${esc(f.goal)}</div>` : ''}</div>`).join('')
   : '<div class="good">Tüm ölçülerde hedeftesin. Hedefleri yükseltmenin zamanı.</div>';
+const G = D.guide, GC = {land: '#f87171', close: '#fb923c', pos: '#a78bfa', first: '#f472b6', gun: '#2dd4bf', ses: '#818cf8'};
+if (G) {
+  $('sum').hidden = false;
+  $('sum').innerHTML = `<div class="k">★ ÖZET</div><p>${esc(G.summary)}</p>` +
+    (G.week.length ? `<div class="wk">Bu hafta sadece: ${G.week.map((w, i) => `<span>${i + 1}. ${esc(w)}</span>`).join('')}</div>` : '');
+  if (G.sections.length) {
+    $('gwrap').hidden = false;
+    $('guide').innerHTML = G.sections.map(g => `<div class="gc" style="--c:${GC[g.key] || 'var(--acc)'}"><h3>${esc(g.icon)}  ${esc(g.title)}</h3>
+      <div class="why">${esc(g.why)}</div><ul>${g.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('');
+  }
+}
 $('good').innerHTML = (D.strengths.length ? D.strengths : ['Henüz hedefe ulaşan ölçü yok; odaklara çalıştıkça burası dolacak.']).map(s => `<li>${esc(s)}</li>`).join('');
 $('cmp').textContent = D.olderN ? `Son ${D.recentN} maç ile önceki ${D.olderN} maç` : 'Karşılaştırma için en az 15 maç gerekli';
 $('mt').innerHTML = D.metrics.map(m => {

@@ -1107,7 +1107,8 @@ class App:
 
     def pg_stale(self):
         """Sekme açılınca kendiliğinden yenilensin mi: yeni maç bittiyse ya da son analiz 1 saatten eskiyse."""
-        return bool(load_cfg().get('api')) and not self.pg_busy and (self.pg_dirty or time.time() - self.pg_time > 3600)
+        old = not (getattr(self, 'pg_an', None) or {}).get('guide')
+        return bool(load_cfg().get('api')) and not self.pg_busy and (self.pg_dirty or old or time.time() - self.pg_time > 3600)
 
     def pg_status(self, text, frac=None, col=C_SUB):
         def f():
@@ -1156,7 +1157,33 @@ class App:
             return
         os.startfile(write_progress_html(an))
 
+    GUIDE_COLORS = {'land': C_BAD, 'close': C_ORG, 'pos': C_VIO, 'first': C_PINK, 'gun': C_TEAL, 'ses': C_INDIGO}
+
+    def render_guide(self, B, secs, head):
+        """'Nasıl oynamalısın': maç verinden çıkan oyun planı, iki sütun renkli kart."""
+        head('NASIL OYNAMALISIN  ·  maçlarından çıkan oyun planı', 16)
+        grid = tk.Frame(B, bg=C_BG); grid.pack(fill='x')
+        for c in range(2):
+            grid.grid_columnconfigure(c, weight=1, uniform='g')
+        W2 = px(430)
+        for i, sc in enumerate(secs):
+            col = self.GUIDE_COLORS.get(sc['key'], C_ACC)
+            bg = mix(C_CARD, col, 0.06)
+            cell = tk.Frame(grid, bg=bg, highlightthickness=1, highlightbackground=mix(C_LINE, col, 0.3))
+            cell.grid(row=i // 2, column=i % 2, sticky='nsew', padx=3, pady=3)
+            tk.Frame(cell, bg=col, height=px(3)).pack(fill='x')
+            inn = tk.Frame(cell, bg=bg); inn.pack(fill='both', expand=True, padx=12, pady=(8, 10))
+            tk.Label(inn, text=f"{sc['icon']}  {sc['title']}", bg=bg, fg=col, font=(F_UI, 12, 'bold'), anchor='w').pack(fill='x')
+            tk.Label(inn, text=sc['why'], bg=bg, fg=C_SUB, font=(F_UI, 9), anchor='w', justify='left',
+                     wraplength=W2).pack(fill='x', pady=(2, 4))
+            for t_ in sc['tips']:
+                r_ = tk.Frame(inn, bg=bg); r_.pack(fill='x', pady=(2, 0))
+                tk.Label(r_, text='›', bg=bg, fg=col, font=(F_UI, 10, 'bold')).pack(side='left', anchor='n')
+                tk.Label(r_, text=t_, bg=bg, fg=C_TXT, font=(F_UI, 9), anchor='w', justify='left',
+                         wraplength=W2).pack(side='left', fill='x', padx=(6, 0))
+
     def render_progress(self, an):
+        self.pg_an = an
         B = self.pg_body
         for w in B.winfo_children():
             w.destroy()
@@ -1165,8 +1192,23 @@ class App:
 
         def head(text, top=12):
             tk.Label(B, text=text, bg=C_BG, fg=C_SUB, font=(F_UI, 8, 'bold'), anchor='w').pack(fill='x', pady=(top, 4))
+        gd = an.get('guide')
+        if gd:
+            sb = mix(C_CARD, C_GOLD, 0.08)
+            box = tk.Frame(B, bg=sb, highlightthickness=1, highlightbackground=mix(C_LINE, C_GOLD, 0.35)); box.pack(fill='x', pady=(6, 4))
+            tk.Frame(box, bg=C_GOLD, width=px(5)).pack(side='left', fill='y')
+            inn = tk.Frame(box, bg=sb); inn.pack(side='left', fill='both', expand=True, padx=14, pady=10)
+            tk.Label(inn, text='★  ÖZET', bg=sb, fg=C_GOLD, font=(F_UI, 9, 'bold'), anchor='w').pack(fill='x')
+            tk.Label(inn, text=gd['summary'], bg=sb, fg=C_TXT, font=(F_UI, 11, 'bold'), anchor='w', justify='left',
+                     wraplength=W).pack(fill='x', pady=(2, 0))
+            if gd.get('week'):
+                wk = tk.Frame(inn, bg=sb); wk.pack(fill='x', pady=(8, 0))
+                tk.Label(wk, text='Bu hafta sadece:', bg=sb, fg=C_SUB, font=(F_UI, 9, 'bold')).pack(side='left')
+                for i, t_ in enumerate(gd['week']):
+                    tk.Label(wk, text=f'{i + 1}.  {t_}', bg=mix(sb, C_ACC, 0.14), fg=C_ACC, font=(F_UI, 9, 'bold'),
+                             padx=10, pady=3).pack(side='left', padx=(8, 0))
         if an['focus']:
-            head('BU HAFTA NEYE ÇALIŞMALISIN', 6)
+            head('BU HAFTA NEYE ÇALIŞMALISIN', 10)
         else:
             tk.Label(B, text='Tüm ölçülerde hedeftesin.', bg=C_BG, fg=C_OK, font=(F_UI, 12, 'bold'), anchor='w').pack(fill='x', pady=8)
         for i, f in enumerate(an['focus']):
@@ -1186,6 +1228,8 @@ class App:
                 g = tk.Frame(inn, bg=mix(bg, C_ACC, 0.12)); g.pack(anchor='w', pady=(8, 0))
                 tk.Label(g, text='◎  Hedef   ' + f['goal'], bg=g.cget('bg'), fg=C_ACC, font=(F_UI, 10, 'bold'),
                          padx=10, pady=4).pack()
+        if gd and gd['sections']:
+            self.render_guide(B, gd['sections'], head)
         head('ÖLÇÜLER' + (f"  ·  son {an['recentN']} maç, önceki {an['olderN']} maça göre" if an['olderN'] else ''))
         grid = tk.Frame(B, bg=C_BG); grid.pack(fill='x')
         for c in range(4):

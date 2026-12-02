@@ -23,12 +23,19 @@ S = 1.0  # ekran ölçeği (96 DPI = 1.0); pencere açılınca hesaplanır
 def px(v):
     return int(round(v * S))
 
-VERSION = '1.9.0'
+VERSION = '1.10.0'
 REPO = 'OmerCarnacar/PUBG-Izleyici'
 DEV = 'Ömer Çarnaçar'
 LINKEDIN = 'https://www.linkedin.com/in/omercarnacar'  # talep, öneri ve hata bildirimleri buradan
 # Her sürümde en üste eklenir; program güncellenince "Yenilikler" penceresinde gösterilir.
 CHANGES = [
+    ('1.10.0', [
+        'Yeni: Gelişim sekmesinde "Nasıl oynamalısın" — maçlarından çıkan aşama aşama oyun planı: iniş, yakın mesafe, konum, ilk çatışma, silahların ve oyun oturumların',
+        'En üstte özet: asıl sorunun ne olduğu tek cümlede ve bu haftanın iki hedefi',
+        'İniş: en çok erken öldüğün yerler ve sende iyi giden iniş yerleri; silahlar: kafa vuruşunda en iyi olduğun silahlar ve öneri',
+        'Oturumlar: en iyi ve son oturumun karşılaştırması, düşüş varsa ara verme uyarısı',
+        'Aynı rehber ayrıntılı raporda (gelisim.html) da var',
+    ]),
     ('1.9.0', [
         'Yeni görünüm: daha modern ve renkli arayüz; her sekmenin kendi rengi var',
         'Sol menü: renkli simgeler, seçili sekme kendi renginde vurgulanır, satırın tamamı tıklanabilir',
