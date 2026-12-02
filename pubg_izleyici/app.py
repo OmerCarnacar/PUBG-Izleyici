@@ -30,6 +30,7 @@ from .pubg.replay import MAP_INFO, MODE_TR, build_hd_tiles, build_replay, match_
 from .pubg.coach import PerfLog
 from .ui.taskman import TmCounters, TmGraph, fmt_bits, fmt_bytes, fmt_rate
 from .pubg.heatmap import build_heatmap
+from .pubg.progress import build_progress, fmt_val, load_last, write_progress_html
 from .ui.widgets import Bar, C_ACC, C_BAD, C_BG, C_CARD, C_LINE, C_OK, C_SIDE, C_SUB, C_TXT, C_WARN, F_NUM, F_UI, Gauge, NATIVE_GPU_OK, Spark, card, hover, lvl_color, scroll_area, setl, start_sensor_apps, style_window
 
 class App:
@@ -137,10 +138,11 @@ class App:
         self.f_vc = tk.Frame(main, bg=self.BG)
         self.f_rp = tk.Frame(main, bg=self.BG)
         self.f_tm = tk.Frame(main, bg=self.BG)
+        self.f_pg, self.pg_in = scroll_area(main)  # Gelişim sekmesi
         self.cur = None
 
         def show(f):
-            for x in (self.f_live, self.f_set, self.f_info, self.f_an, self.f_acc, self.f_hw, self.f_vc, self.f_rp, self.f_tm):
+            for x in (self.f_pg, self.f_live, self.f_set, self.f_info, self.f_an, self.f_acc, self.f_hw, self.f_vc, self.f_rp, self.f_tm):
                 x.pack_forget()
             f.pack(fill='both', expand=True, pady=(8, 0))
             self.cur = f
@@ -157,13 +159,15 @@ class App:
                 self.run_voice()
             if f is self.f_rp and not self.rp_done and load_cfg().get('api'):
                 self.load_matches()
+            if f is self.f_pg and self.pg_stale():
+                self.run_progress()
             if f is self.f_tm:
                 self.root.after(50, self.tm_start)
             if f is self.f_an:
                 self.ev_dirty = True
                 self.refresh_analysis()
 
-        for t, f in (('◉   Canlı', self.f_live), ('▤   Görev Yöneticisi', self.f_tm), ('◧   Analiz', self.f_an), ('◈   Ayar Kontrolü', self.f_set),
+        for t, f in (('★   Gelişim', self.f_pg), ('◉   Canlı', self.f_live), ('▤   Görev Yöneticisi', self.f_tm), ('◧   Analiz', self.f_an), ('◈   Ayar Kontrolü', self.f_set),
                      ('▦   Sistem Bilgisi', self.f_info), ('⚡   Donanım Testi', self.f_hw), ('♪   Takım Sesi', self.f_vc),
                      ('▷   Maç Tekrarı', self.f_rp),
                      ('◎   PUBG Hesap', self.f_acc)):
@@ -224,7 +228,8 @@ class App:
         self.build_voice()
         self.build_replay_tab()
         self.build_tm_tab()
-        show(self.f_live)
+        self.build_progress_tab()
+        show(self.f_pg)
         threading.Thread(target=load_hw, daemon=True).start()
         threading.Thread(target=self.prepare_presentmon, daemon=True).start()
         NATIVE_GPU_OK[0] = bool(self.ngpu.kind)
@@ -1024,6 +1029,7 @@ class App:
             except Exception:
                 continue
             self.root.after(0, lambda m=m, out=out, rep=rep: self.show_report_band(m, out, rep))
+            self.pg_dirty = True  # Gelişim sekmesi açılınca yeni maç da analize girsin
 
     def show_report_band(self, m, out, rep):
         mapn = MAP_INFO.get(m['map'], (m['map'],))[0]
@@ -1036,6 +1042,151 @@ class App:
         self.rep_btn.config(command=lambda: os.startfile(out))
         if not self.rep_band.winfo_ismapped():
             self.rep_band.pack(fill='x', padx=12, pady=(10, 0), before=self.cur)
+
+    # ---------------- Gelişim sekmesi ----------------
+    def build_progress_tab(self):
+        A = self.pg_in
+        self.pg_busy, self.pg_dirty, self.pg_time = False, False, 0
+        hd = tk.Frame(A, bg=C_BG); hd.pack(fill='x', padx=12, pady=(10, 0))
+        tk.Label(hd, text='Gelişim', bg=C_BG, fg=C_TXT, font=(F_UI, 14, 'bold'), anchor='w').pack(side='left')
+        self.pg_sub = tk.Label(hd, text='', bg=C_BG, fg=C_SUB, font=(F_UI, 9), anchor='w')
+        self.pg_sub.pack(side='left', padx=10, pady=(4, 0))
+        tk.Label(A, text='Maçlarından en çok geride olduğun alanları bulur ve her biri için çalışma planı verir. Resmî PUBG verisi, '
+                         'maç bittikten sonra; oyuna dokunmaz. Her yeni maçla güncellenir.',
+                 bg=C_BG, fg=C_SUB, font=(F_UI, 9), anchor='w', justify='left', wraplength=px(900)).pack(fill='x', padx=12)
+        top = tk.Frame(A, bg=C_BG); top.pack(fill='x', padx=12, pady=(8, 4))
+
+        def b(text, cmd, bg=C_CARD):
+            return hover(tk.Button(top, text=text, command=cmd, bg=bg, fg=C_TXT, relief='flat', bd=0, font=(F_UI, 10, 'bold'),
+                                   padx=14, pady=6, cursor='hand2', activebackground=C_LINE, activeforeground=C_TXT))
+        b('↻  Maçlarımı analiz et', self.run_progress, '#1f4d6b').pack(side='left')
+        b('▤  Ayrıntılı rapor', self.open_progress).pack(side='left', padx=(6, 0))
+        b('◎  İniş ve ölüm haritası', self.open_heatmap).pack(side='left', padx=(6, 0))
+        self.pg_state = tk.Label(A, text='', bg=C_BG, fg=C_SUB, font=(F_UI, 9), anchor='w')
+        self.pg_state.pack(fill='x', padx=12)
+        self.pg_bar = Bar(A, 600, 6); self.pg_bar.c.pack(anchor='w', padx=12, pady=(4, 6))
+        self.pg_body = tk.Frame(A, bg=C_BG); self.pg_body.pack(fill='both', expand=True, padx=12, pady=(0, 12))
+        an = load_last()
+        if an:
+            self.render_progress(an)
+        elif not load_cfg().get('api'):
+            self.pg_msg('Başlamak için PUBG Hesap sekmesinde ücretsiz API anahtarını gir (developer.pubg.com), sonra buraya dön.')
+        else:
+            self.pg_msg('"Maçlarımı analiz et" ile başla. İlk seferde son 14 günün maçları incelenir (1–3 dakika).')
+
+    def pg_msg(self, text):
+        for w in self.pg_body.winfo_children():
+            w.destroy()
+        tk.Label(self.pg_body, text=text, bg=C_BG, fg=C_TXT, font=(F_UI, 11), anchor='w', justify='left',
+                 wraplength=px(900)).pack(fill='x', pady=20)
+
+    def pg_stale(self):
+        """Sekme açılınca kendiliğinden yenilensin mi: yeni maç bittiyse ya da son analiz 1 saatten eskiyse."""
+        return bool(load_cfg().get('api')) and not self.pg_busy and (self.pg_dirty or time.time() - self.pg_time > 3600)
+
+    def pg_status(self, text, frac=None, col=C_SUB):
+        def f():
+            setl(self.pg_state, text=text, fg=col)
+            if frac is not None:
+                self.pg_bar.set(frac, C_ACC if frac < 1 else C_OK)
+        self.root.after(0, f)
+
+    def run_progress(self):
+        if self.pg_busy:
+            return
+        c = load_cfg()
+        if not c.get('api'):
+            self.pg_status('Önce PUBG Hesap sekmesinde ücretsiz API anahtarını gir.', 0, C_BAD)
+            return
+        self.pg_busy, self.pg_dirty = True, False
+        self.pg_status('Maçların inceleniyor (sadece yeni maçlar indirilir)…', 0.02)
+        in_game = bool(self.game_pid)
+
+        def work():
+            if in_game:  # oyun açıkken en düşük öncelik: FPS'yi etkilemesin
+                try:
+                    k = ctypes.windll.kernel32
+                    k.SetThreadPriority(k.GetCurrentThread(), -2)
+                except Exception:
+                    pass
+            return build_progress(c['api'], c.get('name', ''), lambda txt, f=None: self.pg_status('⏳ ' + txt, f))
+
+        def done(res, err):
+            self.pg_busy = False
+            self.pg_time = time.time()
+            if err:
+                msg = {429: 'Çok sık istek: 1 dakika bekle.', 401: 'API anahtarı geçersiz.', 404: 'Oyuncu bulunamadı.'}.get(
+                    getattr(err, 'code', 0), f'Analiz yapılamadı: {err}')
+                self.pg_status(msg, 0, C_BAD)
+                return
+            an, _out = res
+            self.pg_status(f"✔ {an['n']} maç incelendi.", 1, C_OK)
+            self.render_progress(an)
+        self.bg(work, done)
+
+    def open_progress(self):
+        an = load_last()
+        if not an:
+            self.run_progress()
+            return
+        os.startfile(write_progress_html(an))
+
+    def render_progress(self, an):
+        B = self.pg_body
+        for w in B.winfo_children():
+            w.destroy()
+        setl(self.pg_sub, text=f"{an['name']} · {an['n']} maç · {an['made']}")
+        W = px(900)
+
+        def head(text, top=12):
+            tk.Label(B, text=text, bg=C_BG, fg=C_SUB, font=(F_UI, 8, 'bold'), anchor='w').pack(fill='x', pady=(top, 4))
+        if an['focus']:
+            head('BU HAFTA NEYE ÇALIŞMALISIN', 6)
+        else:
+            tk.Label(B, text='Tüm ölçülerde hedeftesin.', bg=C_BG, fg=C_OK, font=(F_UI, 12, 'bold'), anchor='w').pack(fill='x', pady=8)
+        for i, f in enumerate(an['focus']):
+            box = tk.Frame(B, bg=C_CARD, highlightthickness=1, highlightbackground=C_LINE); box.pack(fill='x', pady=4)
+            tk.Frame(box, bg=C_BAD if i == 0 else C_WARN, width=px(4)).pack(side='left', fill='y')
+            inn = tk.Frame(box, bg=C_CARD); inn.pack(side='left', fill='both', expand=True, padx=12, pady=8)
+            tk.Label(inn, text=f"{i + 1}.  {f['title']}", bg=C_CARD, fg=C_TXT, font=(F_UI, 12, 'bold'), anchor='w').pack(fill='x')
+            tk.Label(inn, text=f['why'], bg=C_CARD, fg=C_SUB, font=(F_UI, 10), anchor='w', justify='left', wraplength=W).pack(fill='x')
+            for st in f['steps'][:3]:
+                tk.Label(inn, text='•  ' + st, bg=C_CARD, fg=C_TXT, font=(F_UI, 10), anchor='w', justify='left',
+                         wraplength=W).pack(fill='x', pady=(2, 0))
+            if f.get('goal'):
+                tk.Label(inn, text='Hedef   ' + f['goal'], bg=C_CARD, fg=C_ACC, font=(F_UI, 10, 'bold'),
+                         anchor='w').pack(fill='x', pady=(6, 0))
+        head('ÖLÇÜLER' + (f"  ·  son {an['recentN']} maç, önceki {an['olderN']} maça göre" if an['olderN'] else ''))
+        grid = tk.Frame(B, bg=C_BG); grid.pack(fill='x')
+        for c in range(4):
+            grid.grid_columnconfigure(c, weight=1, uniform='m')
+        for i, m in enumerate([m for m in an['metrics'] if m['cur'] is not None]):
+            u = m['unit']
+
+            def fmt(v, u=u):
+                return fmt_val(v, u)
+            ok = (m['cur'] >= m['goal']) if m['hi'] else (m['cur'] <= m['goal'])
+            cell = tk.Frame(grid, bg=C_CARD, highlightthickness=1, highlightbackground=C_LINE)
+            cell.grid(row=i // 4, column=i % 4, sticky='nsew', padx=3, pady=3)
+            tk.Label(cell, text=m['name'], bg=C_CARD, fg=C_SUB, font=(F_UI, 8), anchor='w').pack(fill='x', padx=10, pady=(6, 0))
+            row = tk.Frame(cell, bg=C_CARD); row.pack(fill='x', padx=10, pady=(0, 6))
+            tk.Label(row, text=fmt(m['cur']), bg=C_CARD, fg=C_OK if ok else C_TXT, font=(F_NUM, 16, 'bold')).pack(side='left')
+            tr = {'up': ('▲', C_OK), 'down': ('▼', C_BAD), 'flat': ('●', C_SUB)}.get(m['trend'])
+            if tr:
+                tk.Label(row, text=f"  {tr[0]} önce {fmt(m['prev'])}", bg=C_CARD, fg=tr[1], font=(F_UI, 9)).pack(side='left', pady=(4, 0))
+            tk.Label(row, text=f"hedef {fmt(m['goal'])}", bg=C_CARD, fg=C_SUB, font=(F_UI, 8)).pack(side='right', pady=(6, 0))
+        if an['strengths']:
+            head('İYİ GİDENLER')
+            tk.Label(B, text='  ·  '.join(an['strengths']), bg=C_BG, fg=C_OK, font=(F_UI, 10), anchor='w', justify='left',
+                     wraplength=W).pack(fill='x')
+        if an['sessions']:
+            s = an['sessions'][0]
+            head('SON OTURUM')
+            tk.Label(B, text=f"{s['start']} · {s['n']} maç · ort. sıra #{s['rank']} · {s['dmg']} hasar · {s['kills']} öldürme  —  "
+                             + ('genel ortalamanın üstünde' if s['better'] else 'genel ortalamanın altında'),
+                     bg=C_BG, fg=C_OK if s['better'] else C_WARN, font=(F_UI, 10), anchor='w').pack(fill='x')
+        tk.Label(B, text='Silahlar, ölüm sebepleri, oturumlar ve maç maç gidişat için "Ayrıntılı rapor".', bg=C_BG, fg=C_SUB,
+                 font=(F_UI, 9), anchor='w').pack(fill='x', pady=(12, 0))
 
     # ---------------- Maç tekrarı sekmesi ----------------
     def build_replay_tab(self):
@@ -2090,8 +2241,10 @@ class App:
         o.append(f'Süre: {n} sn | Ortalama FPS: {avg:.0f} | 1% düşük: {1000 / pct(a, 0.99):.0f} | '
                  f'0.1% düşük: {1000 / pct(a, 0.999):.0f} | Takılma: {self.stut}')
         mx = lambda k: max(x[k] for x in s)
-        o.append(f"En yüksek: CPU {mx('CPUSic')}°C | GPU {mx('GPUSic')}°C | Hot spot {mx('HotSpot')}°C | "
-                 f"VRAM {mx('VRAM') / 1024:.1f} GB")
+        hi = [f'{name} {v}°C' for name, v in (('CPU', mx('CPUSic')), ('GPU', mx('GPUSic')), ('Hot spot', mx('HotSpot'))) if v]
+        if mx('VRAM'):
+            hi.append(f"VRAM {mx('VRAM') / 1024:.1f} GB")
+        o.append('En yüksek: ' + (' | '.join(hi) if hi else 'sıcaklık ve VRAM ölçülemedi'))  # ölçülmeyen değer 0 diye yazılmasın
         pc = lambda f: round(100 * sum(1 for x in s if f(x)) / n)
         o.append(f"Darboğaz dağılımı: GPU %{pc(lambda x: x['Bound'] == 'GPU')} | İşlemci/oyun motoru %{pc(lambda x: x['Bound'] == 'CPU')} | "
                  f"FPS limitinde %{pc(lambda x: x['Bound'] == 'Limit')} | Karışık %{pc(lambda x: x['Bound'] == 'Karışık')}")

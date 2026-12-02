@@ -23,12 +23,21 @@ S = 1.0  # ekran ölçeği (96 DPI = 1.0); pencere açılınca hesaplanır
 def px(v):
     return int(round(v * S))
 
-VERSION = '1.7.2'
+VERSION = '1.8.0'
 REPO = 'OmerCarnacar/PUBG-Izleyici'
 DEV = 'Ömer Çarnaçar'
 LINKEDIN = 'https://www.linkedin.com/in/omercarnacar'  # talep, öneri ve hata bildirimleri buradan
 # Her sürümde en üste eklenir; program güncellenince "Yenilikler" penceresinde gösterilir.
 CHANGES = [
+    ('1.8.0', [
+        'Yeni: Gelişim sekmesi (ilk sekme) — maçlarından en çok geride olduğun 3 alanı bulur, her biri için somut çalışma adımları ve haftalık hedef verir',
+        'Ölçülen: isabet, kafa vuruşu, erken ölüm, ilk çatışmayı kazanma, çatışma kazanma, ilk vuruşu kimin yaptığı, verilen/alınan hasar, sıra, hasar, hayatta kalma; son 10 maç önceki maçlarla karşılaştırılır',
+        'Ayrıntılı rapor: gidişat grafikleri, nasıl öldüğün (mesafe, sebep), silahların, oturum özetleri ve maç maç ilk çatışma sonucu',
+        'Maçların özeti bilgisayarında saklanır: PUBG maçları 14 gün tutsa da gelişimin aylarca izlenir. Yeni maç bitince Gelişim kendiliğinden güncellenir',
+        'Düzeltme: ayarlarda değişiklik yokken her açılışta PUBG ayar dosyasının yeni yedeği alınıyordu; artık sadece değişiklik olunca, en fazla 5 yedek',
+        'Düzeltme: oturum raporunda ölçülemeyen sıcaklık ve VRAM 0 olarak yazılıyordu',
+        'Düzeltme: kurulmuş güncellemelerin indirme dosyaları (her biri ~19 MB) siliniyor',
+    ]),
     ('1.7.2', [
         'İç yapı: tek dosya (5.600 satır) 19 modüllük pakete bölündü (sensörler, PUBG API, tekrar, koç raporu, arayüz); davranış aynı',
         'Her sürümde otomatik kod denetimi (ruff); geliştirici kurulumu için pyproject.toml',
@@ -119,6 +128,13 @@ for _old in sorted(glob.glob(os.path.join(DATA, 'Saniye_*.csv')))[:-30] + sorted
         os.remove(_old)
     except OSError:
         pass
+for _old in glob.glob(os.path.join(DATA, 'PUBG_Izleyici_*.exe*')):  # kurulmuş ya da yarım kalmış güncelleme indirmeleri
+    _v = os.path.basename(_old)[len('PUBG_Izleyici_'):].split('.exe')[0]
+    if _old.endswith('.part') or tuple(int(x) for x in _v.split('.') if x.isdigit()) <= tuple(int(x) for x in VERSION.split('.')):
+        try:
+            os.remove(_old)
+        except OSError:
+            pass
 if getattr(sys, 'frozen', False):  # güncellemeden kalan eski exe
     try:
         os.remove(sys.executable + '.old')

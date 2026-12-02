@@ -1,2 +1,7 @@
-- İç yapı: tek dosya 19 modüllük pakete bölündü (sensörler, PUBG API, tekrar, koç raporu, arayüz); davranış aynı
-- Her sürümde otomatik kod denetimi (ruff); geliştirici kurulumu için pyproject.toml
+- Yeni: Gelişim sekmesi (ilk sekme) — maçlarından en çok geride olduğun 3 alanı bulur, her biri için somut çalışma adımları ve haftalık hedef verir
+- Ölçülen: isabet, kafa vuruşu, erken ölüm, ilk çatışmayı kazanma, çatışma kazanma, ilk vuruşu kimin yaptığı, verilen/alınan hasar, sıra, hasar, hayatta kalma; son 10 maç önceki maçlarla karşılaştırılır
+- Ayrıntılı rapor: gidişat grafikleri, nasıl öldüğün (mesafe, sebep), silahların, oturum özetleri ve maç maç ilk çatışma sonucu
+- Maçların özeti bilgisayarında saklanır: PUBG maçları 14 gün tutsa da gelişimin aylarca izlenir. Yeni maç bitince Gelişim kendiliğinden güncellenir
+- Düzeltme: ayarlarda değişiklik yokken her açılışta PUBG ayar dosyasının yeni yedeği alınıyordu; artık sadece değişiklik olunca, en fazla 5 yedek
+- Düzeltme: oturum raporunda ölçülemeyen sıcaklık ve VRAM 0 olarak yazılıyordu
+- Düzeltme: kurulmuş güncellemelerin indirme dosyaları (her biri ~19 MB) siliniyor

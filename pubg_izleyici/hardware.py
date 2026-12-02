@@ -1,6 +1,7 @@
 # Donanım bilgisi (her bilgisayarda otomatik)
 import ctypes
 import datetime
+import glob
 import json
 import os
 import psutil
@@ -407,10 +408,8 @@ def apply_recommended():
     if any((p.info['name'] or '').lower() == GAME.lower() for p in psutil.process_iter(['name'])):
         return ["PUBG açık. Önce oyunu kapat, yoksa oyun kapanırken ayarları eski haline yazar."]
     if os.path.exists(INI):
-        bak = INI + f'.izleyici_yedek_{datetime.datetime.now():%Y%m%d_%H%M%S}'
-        shutil.copy2(INI, bak)
         with open(INI, encoding='utf-8', errors='ignore', newline='') as f:
-            txt = f.read()
+            txt = orig = f.read()
         d = read_ini() or {}
 
         def setk(k, v):
@@ -457,9 +456,17 @@ def apply_recommended():
                          ('bSharpen', 'True', 'Keskinleştirme → Açık'), ('bPreloadingMap', 'True', 'Haritayı önceden yükle → Açık')):
             if k in d and d[k] != v:
                 setk(k, v); msgs.append(nm)
-        with open(INI, 'w', encoding='utf-8', newline='') as f:
-            f.write(txt)
-        msgs.append(f'PUBG yedeği: {os.path.basename(bak)}')
+        if txt != orig:  # değişiklik yoksa dosyaya dokunma, yedek de alma (her açılışta yedek birikmesin)
+            bak = INI + f'.izleyici_yedek_{datetime.datetime.now():%Y%m%d_%H%M%S}'
+            shutil.copy2(INI, bak)
+            with open(INI, 'w', encoding='utf-8', newline='') as f:
+                f.write(txt)
+            msgs.append(f'PUBG yedeği: {os.path.basename(bak)}')
+            for old in sorted(glob.glob(INI + '.izleyici_yedek_*'))[:-5]:  # son 5 yedek kalsın
+                try:
+                    os.remove(old)
+                except OSError:
+                    pass
 
     def setreg(root, path, name, val):
         with winreg.CreateKeyEx(root, path, 0, winreg.KEY_SET_VALUE) as k:

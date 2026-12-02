@@ -1,9 +1,10 @@
 # PUBG İzleyici
 
-PUBG için canlı performans izleme, ayar optimizasyonu, maç tekrarı ve koç raporu. Tek dosya, taşınabilir (`PUBG_Izleyici.exe`), harici program gerekmez.
+PUBG'de daha iyi oynaman için: maçlarından zayıf yönlerini bulan gelişim koçu, canlı performans izleme, ayar optimizasyonu, maç tekrarı ve koç raporu. Tek dosya, taşınabilir (`PUBG_Izleyici.exe`), harici program gerekmez.
 
 **İndir:** [Son sürüm](../../releases/latest)
 
+- **Gelişim:** maçlarından en çok geride olduğun 3 alan, çalışma adımları ve haftalık hedef; isabet, kafa vuruşu, erken ölüm, ilk çatışma, çatışma kazanma, verilen/alınan hasar; ayrıntılı rapor (gidişat, ölüm sebepleri, silahlar, oturumlar)
 - Canlı FPS, 1% / 0.1% düşük, takılma tespiti ve sebebi (darboğaz: işlemci / ekran kartı / FPS limiti)
 - İşlemci (çekirdek bazında) ve ekran kartı yük, saat, VRAM, sıcaklık; hepsi Windows'tan ve ekran kartı sürücüsünden
 - Görev Yöneticisi sekmesi: Performans ekranının aynısı, aynı Windows sayaçları
@@ -26,7 +27,7 @@ pubg_izleyici/
   hwtest.py  voice.py      donanım testi · takım sesi ayarları
   updater.py  winutil.py   otomatik güncelleme · kayıt defteri / INI yardımcıları
   sensors/                 presentmon, pdh (Windows sayaçları), nativegpu (ADL/NVML), sharedmem, net, procs
-  pubg/                    api (resmî API), replay (tekrar), coach (koç raporu), heatmap (ısı haritası)
+  pubg/                    api (resmî API), replay (tekrar), coach (koç raporu), heatmap (ısı haritası), progress (gelişim)
   ui/                      widgets (arayüz parçaları), taskman (Görev Yöneticisi sekmesi)
 ```
 
