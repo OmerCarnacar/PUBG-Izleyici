@@ -1,0 +1,17 @@
+{
+  "data": {
+    "type": "match",
+    "id": "match-erangel-1",
+    "attributes": {"mapName": "Baltic_Main", "gameMode": "squad-fpp", "matchType": "official",
+                   "createdAt": "2026-12-01T20:00:00Z", "duration": 1500}
+  },
+  "included": [
+    {"type": "participant", "id": "p1", "attributes": {"stats": {"playerId": "account.me", "name": "Benim", "winPlace": 12, "kills": 1, "damageDealt": 130.0}}},
+    {"type": "participant", "id": "p2", "attributes": {"stats": {"playerId": "account.mate", "name": "Takim", "winPlace": 12, "kills": 0, "damageDealt": 0}}},
+    {"type": "participant", "id": "p3", "attributes": {"stats": {"playerId": "account.e1", "name": "Dusman1", "winPlace": 30, "kills": 0, "damageDealt": 0}}},
+    {"type": "participant", "id": "p4", "attributes": {"stats": {"playerId": "account.e2", "name": "Dusman2", "winPlace": 1, "kills": 6, "damageDealt": 712.5}}},
+    {"type": "participant", "id": "p5", "attributes": {"stats": {"playerId": "ai.17", "name": "Bot", "winPlace": 40, "kills": 0, "damageDealt": 0}}},
+    {"type": "roster", "id": "r1", "attributes": {"stats": {"rank": 12, "teamId": 1}}},
+    {"type": "asset", "id": "a1", "attributes": {"URL": "https://telemetry.example.invalid/match-erangel-1.json"}}
+  ]
+}

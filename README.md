@@ -29,18 +29,21 @@ pubg_izleyici/
   sensors/                 presentmon, pdh (Windows sayaçları), nativegpu (ADL/NVML), sharedmem, net, procs
   pubg/                    api (resmî API), replay (tekrar), coach (koç raporu), heatmap (ısı haritası), progress (gelişim)
   ui/                      widgets (arayüz parçaları), taskman (Görev Yöneticisi sekmesi)
+tests/                     pytest: coach, heatmap, progress; data/ içinde kayıtlı örnek maç (telemetri + API yanıtı)
 ```
 
 ## Geliştirme
 ```bash
 pip install -e .[dev]
 python run.py
-python -m ruff check pubg_izleyici run.py
+python -m ruff check pubg_izleyici run.py tests
+python -m pytest
 ```
+Testler internete bağlanmaz ve gerçek veri klasörüne yazmaz; `tests/data` içindeki örnek maçla çalışır.
 
 ## Yeni sürüm yayımlama
 1. `pubg_izleyici/config.py` içinde `VERSION` ve `CHANGES` güncellenir, `RELEASE_NOTES.md` yazılır.
-2. Değişiklik main dalına gönderilir. GitHub Actions kod denetimini çalıştırır, sürüm numarasını okur, EXE'yi derleyip Releases'e koyar.
+2. Değişiklik main dalına gönderilir. GitHub Actions kod denetimini ve testleri çalıştırır (biri başarısızsa EXE derlenmez), sürüm numarasını okur, EXE'yi derleyip Releases'e koyar.
 3. Kullanıcıların programı yeni sürümü saatte bir kontrol eder, indirir (SHA-256 doğrulamalı) ve PUBG kapalıyken kendini günceller.
 
 Not: Otomatik güncelleme GitHub API'sini kimliksiz çağırır; bu yüzden depo **herkese açık** olmalıdır.
