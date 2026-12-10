@@ -7,6 +7,7 @@ import re
 import threading
 import time
 import winreg
+
 from .config import DATA
 from .winutil import reg
 
@@ -45,7 +46,8 @@ def cpu_test(progress, sample, single_s=5, multi_s=30):
         def w(i):
             h, k = hashlib.sha256, 0
             while not stop.is_set():
-                h(buf).digest(); k += 1
+                h(buf).digest()
+                k += 1
             cnt[i] = k
         ts = [threading.Thread(target=w, args=(i,), daemon=True) for i in range(n)]
         t0 = time.time()
@@ -85,7 +87,8 @@ def ram_test(progress, avail_mb):
     def w(i):
         a, b, k = bufs[i][0], bufs[i][1], 0
         while not stop.is_set():
-            ctypes.memmove(b, a, size); k += 1
+            ctypes.memmove(b, a, size)
+            k += 1
         cnt[i] = k
     ts = [threading.Thread(target=w, args=(i,), daemon=True) for i in range(nthr)]
     t0 = time.perf_counter()
@@ -153,7 +156,8 @@ def disk_test(folder, progress, size_mb=1024):
         t0 = time.perf_counter()
         for i in range(nb):
             if not k.WriteFile(h, buf, blk, ctypes.byref(n), None):
-                k.CloseHandle(h); raise OSError(f'yazma hatası ({ctypes.get_last_error()})')
+                k.CloseHandle(h)
+                raise OSError(f'yazma hatası ({ctypes.get_last_error()})')
             progress(0.4 * (i + 1) / nb)
         wr = size_mb / (time.perf_counter() - t0)
         k.CloseHandle(h)
@@ -161,7 +165,8 @@ def disk_test(folder, progress, size_mb=1024):
         t0 = time.perf_counter()
         for i in range(nb):
             if not k.ReadFile(h, buf, blk, ctypes.byref(n), None):
-                k.CloseHandle(h); raise OSError(f'okuma hatası ({ctypes.get_last_error()})')
+                k.CloseHandle(h)
+                raise OSError(f'okuma hatası ({ctypes.get_last_error()})')
             progress(0.4 + 0.4 * (i + 1) / nb)
         rd = size_mb / (time.perf_counter() - t0)
         # 4K rastgele okuma (oyunda harita/eşya yüklemesine en yakın ölçüm), 4 saniye

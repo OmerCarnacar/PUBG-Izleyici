@@ -1,4 +1,4 @@
-# Paylaşılan bellek: Core Temp ve GPU-Z
+# Paylaşılan bellek: Core Temp, HWiNFO ve GPU-Z (isteğe bağlı; program bunları başlatmaz, kullanıcı açtıysa okunur)
 import ctypes
 import re
 import struct
@@ -51,7 +51,7 @@ def cpu_sensor():
 
 
 def hwinfo_cpu():
-    """Core Temp yoksa HWiNFO'nun paylaşılan belleğinden işlemci sıcaklığı (HWiNFO'da "Shared Memory Support" açık olmalı).
+    """HWiNFO'nun paylaşılan belleğinden (Core Temp'ten önce denenir) işlemci sıcaklığı (HWiNFO'da "Shared Memory Support" açık olmalı).
     Yapı #pragma pack(1): başlıkta okuma bölümünün yeri, eleman boyutu ve sayısı verilir."""
     h = read_shm('Global\\HWiNFO_SENS_SM2', 44)
     if not h or h[:4] not in (b'SiWH', b'HWiS'):

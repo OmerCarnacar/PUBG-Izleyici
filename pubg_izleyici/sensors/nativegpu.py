@@ -1,7 +1,9 @@
 # Ekran kartı sensörleri: sürücüden doğrudan (AMD ADL / NVIDIA NVML)
 import ctypes
 import re
+
 from ..hardware import gpu_vram
+
 
 class _AdapterInfo(ctypes.Structure):
     _fields_ = [('iSize', ctypes.c_int), ('iAdapterIndex', ctypes.c_int), ('strUDID', ctypes.c_char * 256),
@@ -60,7 +62,8 @@ class NativeGpu:
             if a.iVendorID not in (1002, 0x1002) or a.iBusNumber in seen:
                 continue
             seen.add(a.iBusNumber)
-            out = _PMLog(); out.size = ctypes.sizeof(out)
+            out = _PMLog()
+            out.size = ctypes.sizeof(out)
             if dll.ADL2_New_QueryPMLogData_Get(ctx, a.iAdapterIndex, ctypes.byref(out)) == 0 and out.sensors[7].supported:
                 cand.append((a.strAdapterName.decode('ascii', 'ignore').strip(), a.iAdapterIndex))
         if not cand:
@@ -68,7 +71,8 @@ class NativeGpu:
         main = self.main.lower()
         if main and 'nvidia' not in main and 'intel' not in main:
             # Ana kart AMD: adı eşleşen adaptör; yoksa işlemci içi grafik olmayanı ("... Graphics" / 780M gibi)
-            igpu = lambda n: n.lower().endswith('graphics') or bool(re.search(r'\b\d{3}m\b', n.lower()))
+            def igpu(n):
+                return n.lower().endswith('graphics') or bool(re.search(r'\b\d{3}m\b', n.lower()))
             pick = next((c for c in cand if c[0].lower() == main), None) or next((c for c in cand if not igpu(c[0])), cand[0])
         elif main:
             return  # ana kart NVIDIA/Intel: tek AMD adaptörü işlemcinin grafik birimidir, kullanılmaz
@@ -92,10 +96,12 @@ class NativeGpu:
     def read(self):
         try:
             if self.kind == 'amd':
-                out = _PMLog(); out.size = ctypes.sizeof(out)
+                out = _PMLog()
+                out.size = ctypes.sizeof(out)
                 if self.dll.ADL2_New_QueryPMLogData_Get(self.ctx, self.idx, ctypes.byref(out)) != 0:
                     return None
-                g = lambda i: out.sensors[i].value if out.sensors[i].supported else 0
+                def g(i):
+                    return out.sensors[i].value if out.sensors[i].supported else 0
                 return {'T': g(7), 'MemT': g(8), 'HS': g(26), 'RPM': g(13), 'Fan': g(14), 'Load': g(18),
                         'Pwr': g(22) or g(16), 'Clk': g(0), 'MClk': g(1), 'VRAM': 0}
             if self.kind == 'nv':

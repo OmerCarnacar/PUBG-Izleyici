@@ -217,7 +217,10 @@ def _top_weapon(ps):
     for p in ps:
         for x in p.get('weapons') or []:
             b = w.setdefault(x['w'], {'w': x['w'], 'hits': 0, 'dmg': 0, 'hs': 0, 'n': 0})
-            b['hits'] += x['hits']; b['dmg'] += x['dmg']; b['hs'] += x['hs']; b['n'] += 1
+            b['hits'] += x['hits']
+            b['dmg'] += x['dmg']
+            b['hs'] += x['hs']
+            b['n'] += 1
     return sorted(w.values(), key=lambda b: -b['dmg'])
 
 
@@ -311,7 +314,8 @@ def sessions(ps):
     for p in sorted(ps, key=lambda p: p['date']):
         t = datetime.datetime.fromisoformat(p['date'].rstrip('Z')).replace(tzinfo=datetime.timezone.utc)
         if out and (t - out[-1]['end']).total_seconds() < 7200:
-            out[-1]['ps'].append(p); out[-1]['end'] = t
+            out[-1]['ps'].append(p)
+            out[-1]['end'] = t
         else:
             out.append({'start': t, 'end': t, 'ps': [p]})
     return out
@@ -361,7 +365,9 @@ def play_guide(ps, allv, cur, prev, causes, killers, weapons, ses, focus):
             if p['death'] and p['death']['phase'] == 'early':
                 bad[n] = bad.get(n, 0) + 1
             else:
-                g = good.setdefault(n, [0, 0]); g[0] += 1; g[1] += p['rank'] or 50
+                g = good.setdefault(n, [0, 0])
+                g[0] += 1
+                g[1] += p['rank'] or 50
         hot = sorted(bad.items(), key=lambda kv: -kv[1])[:3]
         safe = sorted(((r / c, n, c) for n, (c, r) in good.items() if c >= 2 and n not in dict(hot)))[:3]
         tips = []

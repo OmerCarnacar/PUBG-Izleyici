@@ -6,8 +6,12 @@ import re
 import shutil
 import subprocess
 import sys
-import urllib.request, urllib.parse, urllib.error
+import urllib.error
+import urllib.parse
+import urllib.request
+
 from .config import DATA, REPO, VERSION
+
 
 def vtuple(v):
     return tuple(int(x) for x in re.findall(r'\d+', v)[:3]) or (0,)
@@ -39,7 +43,9 @@ def download_update(info, progress=None):
             chunk = r.read(262144)
             if not chunk:
                 break
-            f.write(chunk); sha.update(chunk); done += len(chunk)
+            f.write(chunk)
+            sha.update(chunk)
+            done += len(chunk)
             if progress and total and int(done * 100 / total) != last:
                 last = int(done * 100 / total)
                 progress(done / total)

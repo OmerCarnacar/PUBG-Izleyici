@@ -2,6 +2,7 @@
 import collections
 import ctypes
 import tkinter as tk
+
 from ..config import px
 
 C_BG, C_CARD, C_LINE = '#0b0f17', '#151b26', '#243044'
@@ -44,7 +45,8 @@ def hover(b, over=None):
     def leave(_):
         if b.cget('bg') == over:
             b.config(bg=getattr(b, '_base', C_CARD))
-    b.bind('<Enter>', enter, add='+'); b.bind('<Leave>', leave, add='+')
+    b.bind('<Enter>', enter, add='+')
+    b.bind('<Leave>', leave, add='+')
     return b
 
 
@@ -54,7 +56,8 @@ def style_window(win):
         try:
             hwnd = ctypes.windll.user32.GetParent(win.winfo_id())
             dwm = ctypes.windll.dwmapi
-            rgb = lambda h: int(h[5:7] + h[3:5] + h[1:3], 16)  # COLORREF = 0x00BBGGRR
+            def rgb(h):
+                return int(h[5:7] + h[3:5] + h[1:3], 16)  # COLORREF = 0x00BBGGRR
             for attr, val in ((20, 1), (19, 1), (35, rgb(C_BG)), (34, rgb(C_LINE)), (36, rgb(C_TXT)), (33, 2)):
                 v = ctypes.c_int(val)
                 dwm.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(v), 4)
@@ -94,7 +97,8 @@ def scroll_area(parent):
             if not sb.winfo_ismapped():
                 sb.pack(side='right', fill='y', before=cv)
         elif sb.winfo_ismapped():
-            sb.pack_forget(); cv.yview_moveto(0)
+            sb.pack_forget()
+            cv.yview_moveto(0)
     cv.bind('<Configure>', fit)
     inner.bind('<Configure>', fit)
 
@@ -114,7 +118,8 @@ def card(parent, title, color=None):
     col = color or CARD_COLORS[sum(map(ord, title)) % len(CARD_COLORS)]
     f = tk.Frame(parent, bg=C_CARD, highlightthickness=1, highlightbackground=C_LINE)
     tk.Frame(f, bg=col, height=px(2)).pack(fill='x')
-    h = tk.Frame(f, bg=C_CARD); h.pack(anchor='w', padx=12, pady=(7, 0))
+    h = tk.Frame(f, bg=C_CARD)
+    h.pack(anchor='w', padx=12, pady=(7, 0))
     tk.Label(h, text='●', bg=C_CARD, fg=col, font=(F_UI, 7)).pack(side='left')
     tk.Label(h, text=' ' + title.upper(), bg=C_CARD, fg=mix(C_SUB, col, 0.35), font=(F_UI, 8, 'bold')).pack(side='left')
     return f
@@ -179,7 +184,8 @@ class Spark:
         w = max(self.w, c.winfo_width())
         vals = [x for x in self.d if x is not None]
         if len(vals) < 2:
-            c.itemconfig(self.poly, state='hidden'); c.itemconfig(self.line, state='hidden')
+            c.itemconfig(self.poly, state='hidden')
+            c.itemconfig(self.line, state='hidden')
             return
         lo, hi = min(vals), max(vals)
         if hi - lo < 1:
@@ -191,9 +197,12 @@ class Spark:
                 pts += [w - (m - 1 - i) * (w / (n - 1)), h - px(4) - (x - lo) / (hi - lo) * (h - top)]
         c.coords(self.poly, *pts, pts[-2], h, pts[0], h)
         c.coords(self.line, *pts)
-        c.itemconfig(self.poly, state='normal'); c.itemconfig(self.line, state='normal')
-        c.coords(self.thi, w - 2, 2); c.itemconfig(self.thi, text=f'{hi:.0f}')
-        c.coords(self.tlo, w - 2, h - 2); c.itemconfig(self.tlo, text=f'{lo:.0f}')
+        c.itemconfig(self.poly, state='normal')
+        c.itemconfig(self.line, state='normal')
+        c.coords(self.thi, w - 2, 2)
+        c.itemconfig(self.thi, text=f'{hi:.0f}')
+        c.coords(self.tlo, w - 2, h - 2)
+        c.itemconfig(self.tlo, text=f'{lo:.0f}')
 
 
 class Bar:
@@ -220,12 +229,6 @@ class Bar:
 
 
 NATIVE_GPU_OK = [False]
-
-
-def start_sensor_apps():
-    """Artık harici program başlatılmaz: sıcaklık, yük, saat ve bellek Windows'tan ve ekran kartı sürücüsünden okunur.
-    Kullanıcı Core Temp / HWiNFO / GPU-Z'yi kendisi açarsa onların değerleri de okunur (isteğe bağlı)."""
-    return
 
 
 def mix(a, b, t):

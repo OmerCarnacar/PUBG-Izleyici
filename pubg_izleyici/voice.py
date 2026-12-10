@@ -4,13 +4,16 @@ import datetime
 import glob
 import json
 import os
-import psutil
 import re
 import shutil
 import winreg
+
+import psutil
+
 from .config import GAME
-from .winutil import INI, read_ini, reg
 from .hardware import HW
+from .winutil import INI, read_ini, reg
+
 
 class _GUID(ctypes.Structure):
     _fields_ = [('a', ctypes.c_uint32), ('b', ctypes.c_uint16), ('c', ctypes.c_uint16), ('d', ctypes.c_ubyte * 8)]

@@ -3,6 +3,7 @@ import datetime
 import glob
 import os
 import time
+
 from ..config import DATA
 from ..hardware import LIM, num
 from ..pubg.replay import MAP_INFO, _ts, weapon_names
@@ -77,7 +78,8 @@ def coach_report(events, m, data):
     me = data['players'].get(aid) or {}
     myteam = data.get('myTeam')
     wn = weapon_names()
-    T = lambda e: _ts(e['_D']) - t0
+    def T(e):
+        return _ts(e['_D']) - t0
     shots, hits, hs, dmg, dmg_taken, blue_dmg, knocks, heals = {}, 0, 0, 0.0, 0.0, 0.0, 0, 0
     by_w = {}
     fights = []  # benim silahla hasar verdiğim/aldığım anlar
@@ -98,11 +100,15 @@ def coach_report(events, m, data):
             a, v = e.get('attacker') or {}, e.get('victim') or {}
             cat, d = e.get('damageTypeCategory', ''), e.get('damage') or 0
             if a.get('accountId') == aid and v.get('teamId') != myteam and cat == 'Damage_Gun':
-                hits += 1; dmg += d; fights.append(T(e))
+                hits += 1
+                dmg += d
+                fights.append(T(e))
                 hs += e.get('damageReason') == 'HeadShot'
                 w = wn.get(e.get('damageCauserName'), e.get('damageCauserName', '?'))
                 b = by_w.setdefault(w, {'w': w, 'hits': 0, 'dmg': 0.0, 'hs': 0})
-                b['hits'] += 1; b['dmg'] += d; b['hs'] += e.get('damageReason') == 'HeadShot'
+                b['hits'] += 1
+                b['dmg'] += d
+                b['hs'] += e.get('damageReason') == 'HeadShot'
             elif v.get('accountId') == aid:
                 dmg_taken += d
                 if cat == 'Damage_BlueZone':

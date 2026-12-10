@@ -1,6 +1,7 @@
 # İniş ve ölüm ısı haritası (son maçlar, resmî PUBG API)
 import json
 import os
+
 from ..config import DATA
 from ..pubg.replay import MAP_INFO, REPLAYS, _ts, http_bytes, map_low, map_tiles, match_summary, recent_matches, weapon_names
 
@@ -77,10 +78,14 @@ def heat_areas(points, cell=0.06):
         key = (int(x / cell), int(y / cell))
         c = cells.setdefault(key, {'n': 0, 'rank': 0, 'alive': 0, 'early': 0, 'kills': 0, 'top10': 0, 'xs': 0, 'ys': 0})
         alive = (p['death'][2] - p['land'][2]) if p.get('death') else max(0, p['dur'] - p['land'][2])
-        c['n'] += 1; c['rank'] += p['rank'] or 50; c['alive'] += alive; c['kills'] += p['kills']
+        c['n'] += 1
+        c['rank'] += p['rank'] or 50
+        c['alive'] += alive
+        c['kills'] += p['kills']
         c['early'] += 1 if p.get('death') and alive < 180 else 0
         c['top10'] += 1 if p['rank'] and p['rank'] <= 10 else 0
-        c['xs'] += x; c['ys'] += y
+        c['xs'] += x
+        c['ys'] += y
     out = []
     for c in cells.values():
         n = c['n']

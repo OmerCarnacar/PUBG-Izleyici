@@ -2,7 +2,10 @@
 import datetime
 import json
 import os
-import urllib.request, urllib.parse, urllib.error
+import urllib.error
+import urllib.parse
+import urllib.request
+
 from ..config import DATA
 from ..pubg.api import account_id_from_ini, pubg_get
 
@@ -29,7 +32,8 @@ def http_bytes(url, timeout=60, progress=None, headers=None):
             c = r.read(1 << 18)
             if not c:
                 break
-            chunks.append(c); done += len(c)
+            chunks.append(c)
+            done += len(c)
             if progress and total:
                 progress(done / total)
     b = b''.join(chunks)
@@ -99,8 +103,10 @@ def replay_data(events, m):
     mname, _, size = MAP_INFO.get(mapraw, (mapraw, '', 816000))
     t0 = _ts(next(e['_D'] for e in events if e['_T'] == 'LogMatchStart'))
     wn = weapon_names()
-    W = lambda c: wn.get(c, (c or '').replace('Weap', '').replace('_C', '') or '?')
-    n = lambda v: round(v / size, 5)
+    def W(c):
+        return wn.get(c, (c or '').replace('Weap', '').replace('_C', '') or '?')
+    def n(v):
+        return round(v / size, 5)
     P, aid, myteam = {}, m['aid'], None
 
     def who(c, t):
