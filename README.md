@@ -22,13 +22,15 @@ FPS ölçümü: [Intel PresentMon](https://github.com/GameTechDev/PresentMon) (M
 run.py                     giriş noktası (python run.py); PyInstaller de bunu derler
 pubg_izleyici/
   config.py                VERSION, CHANGES, yollar (DATA), ekran ölçeği
-  app.py                   ana pencere ve sekmeler
+  app.py                   ana pencere: sol menü, sekme geçişi, canlı ölçüm döngüsü, güncelleme, maç raporu
   hardware.py              donanım bilgisi, ayar kontrolü ve önerilerin uygulanması
   hwtest.py  voice.py      donanım testi · takım sesi ayarları
   updater.py  winutil.py   otomatik güncelleme · kayıt defteri / INI yardımcıları
   sensors/                 presentmon, pdh (Windows sayaçları), nativegpu (ADL/NVML), sharedmem, net, procs
   pubg/                    api (resmî API), replay (tekrar), coach (koç raporu), heatmap (ısı haritası), progress (gelişim)
-  ui/                      widgets (arayüz parçaları), taskman (Görev Yöneticisi sekmesi)
+  ui/                      widgets (arayüz parçaları), taskman (Görev Yöneticisi sayaçları ve grafiği)
+    tab_*.py               her sekme ayrı dosyada (live, analysis, settings, sysinfo, voice, hwtest, progress,
+                           replay, taskman, account); App bu sınıfları karışım (mixin) olarak miras alır
 ```
 
 ## Geliştirme
