@@ -1,9 +1,10 @@
 # En çok kaynak kullanan programlar
 import ctypes
-import psutil
 import struct
 import threading
 import time
+
+import psutil
 
 _ntdll = ctypes.WinDLL('ntdll')
 _ntdll.NtQuerySystemInformation.argtypes = [ctypes.c_ulong, ctypes.c_void_p, ctypes.c_ulong, ctypes.POINTER(ctypes.c_ulong)]

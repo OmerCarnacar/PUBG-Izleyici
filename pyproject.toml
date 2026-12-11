@@ -20,5 +20,11 @@ target-version = "py312"
 exclude = ["build", "dist", "pm"]
 
 [tool.ruff.lint]
-# Önce gerçek hatalar: tanımsız ad, kullanılmayan import, sözdizimi. Biçim kuralları sonraki aşamada.
-select = ["F", "E9"]
+# F: tanımsız ad, kullanılmayan import · E/W: pycodestyle biçim kuralları · I: import sıralaması
+select = ["F", "E", "W", "I"]
+
+[tool.ruff.lint.per-file-ignores]
+# Gömülü HTML/CSS/JS sayfaları: uzun satırlar bölünmez (çıktı birebir aynı kalsın)
+"pubg_izleyici/pubg/heatmap.py" = ["E501"]
+"pubg_izleyici/pubg/progress.py" = ["E501"]
+"pubg_izleyici/pubg/replay.py" = ["E501"]

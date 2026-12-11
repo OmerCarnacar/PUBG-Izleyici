@@ -2,6 +2,7 @@
 import os
 import subprocess
 import winreg
+
 from .config import NOWIN
 
 INI = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'TslGame', 'Saved', 'Config', 'WindowsNoEditor', 'GameUserSettings.ini')
@@ -9,8 +10,10 @@ QL = {0: 'Çok Düşük', 1: 'Düşük', 2: 'Orta', 3: 'Yüksek', 4: 'Ultra'}
 # anahtar, önerilen, ad, kural ('==', '<=', '>='), neden
 # 2026 (Update 41.x) güncel öneriler. anahtar, önerilen, ad, en az, en çok, neden
 GFX = [
-    ('sg.ViewDistanceQuality', 2, 'Görüş Mesafesi', 2, 4, 'En çok işlemci yükü bindiren ayar. Orta FPS için en iyisi. Güçlü işlemcide Yüksek ya da Ultra da olur. Orta\'nın altında uzaktaki araç ve binalar geç görünür.'),
-    ('sg.ShadowQuality', 0, 'Gölgeler', 0, 2, 'Çok Düşük en yüksek FPS\'yi verir. Orta seçersen 75 m\'den uzaktaki oyuncu gölgeleri de görünür. Üstü gereksiz.'),
+    ('sg.ViewDistanceQuality', 2, 'Görüş Mesafesi', 2, 4, 'En çok işlemci yükü bindiren ayar. Orta FPS için en iyisi. Güçlü işlemcide Yüksek ya da Ultra da '
+                                                          'olur. Orta\'nın altında uzaktaki araç ve binalar geç görünür.'),
+    ('sg.ShadowQuality', 0, 'Gölgeler', 0, 2, 'Çok Düşük en yüksek FPS\'yi verir. Orta seçersen 75 m\'den uzaktaki oyuncu gölgeleri de '
+                                               'görünür. Üstü gereksiz.'),
     ('sg.PostProcessQuality', 0, 'İşlem Sonrası', 0, 1, 'FPS\'yi en çok etkileyen ayar. Çok Düşük ya da Düşük seç, görüntü netleşir.'),
     ('sg.EffectsQuality', 1, 'Efektler', 0, 1, 'Düşük öneriliyor. Bazı kaynaklara göre Çok Düşük, duman ve patlamalarda anlık takılma yapabiliyor.'),
     ('sg.FoliageQuality', 0, 'Yeşillik', 0, 0, 'Çok Düşük seç. Yüksek seviyede çimen, yere yatan oyuncuyu gizler.'),

@@ -6,7 +6,7 @@ import os
 import sys
 
 # PUBG Canlı İzleyici - anlık FPS, takılma, sıcaklık, darboğaz ve SORUN tespiti
-# Çalıştırma: PUBG_Izleyici_CALISTIR.bat (yönetici olarak açar, Python yoksa kurar)
+# Çalıştırma: PUBG_Izleyici.exe (GitHub Releases) ya da kaynaktan: python run.py
 # Harici program gerekmez: yük, saat, bellek, disk, ağ ve ekran kartı sıcaklığı Windows'tan ve ekran kartı sürücüsünden okunur.
 
 # Yüksek DPI ekranlarda (125%, 150%) yazıların bulanık görünmesini önler. Tk penceresi oluşmadan önce çağrılmalı.
@@ -36,7 +36,8 @@ CHANGES = [
         'Tekrar sayfası telefona uyarlandı: küçük ekranda başlık, düğmeler ve zaman çubuğu sığar, dokunarak yakınlaştırılır',
     ]),
     ('1.10.0', [
-        'Yeni: Gelişim sekmesinde "Nasıl oynamalısın" — maçlarından çıkan aşama aşama oyun planı: iniş, yakın mesafe, konum, ilk çatışma, silahların ve oyun oturumların',
+        'Yeni: Gelişim sekmesinde "Nasıl oynamalısın" — maçlarından çıkan aşama aşama oyun planı: iniş, yakın mesafe, konum, ilk çatışma, silahların ve oyun '
+        'oturumların',
         'En üstte özet: asıl sorunun ne olduğu tek cümlede ve bu haftanın iki hedefi',
         'İniş: en çok erken öldüğün yerler ve sende iyi giden iniş yerleri; silahlar: kafa vuruşunda en iyi olduğun silahlar ve öneri',
         'Oturumlar: en iyi ve son oturumun karşılaştırması, düşüş varsa ara verme uyarısı',
@@ -51,7 +52,8 @@ CHANGES = [
     ]),
     ('1.8.0', [
         'Yeni: Gelişim sekmesi (ilk sekme) — maçlarından en çok geride olduğun 3 alanı bulur, her biri için somut çalışma adımları ve haftalık hedef verir',
-        'Ölçülen: isabet, kafa vuruşu, erken ölüm, ilk çatışmayı kazanma, çatışma kazanma, ilk vuruşu kimin yaptığı, verilen/alınan hasar, sıra, hasar, hayatta kalma; son 10 maç önceki maçlarla karşılaştırılır',
+        'Ölçülen: isabet, kafa vuruşu, erken ölüm, ilk çatışmayı kazanma, çatışma kazanma, ilk vuruşu kimin yaptığı, verilen/alınan hasar, sıra, hasar, '
+        'hayatta kalma; son 10 maç önceki maçlarla karşılaştırılır',
         'Ayrıntılı rapor: gidişat grafikleri, nasıl öldüğün (mesafe, sebep), silahların, oturum özetleri ve maç maç ilk çatışma sonucu',
         'Maçların özeti bilgisayarında saklanır: PUBG maçları 14 gün tutsa da gelişimin aylarca izlenir. Yeni maç bitince Gelişim kendiliğinden güncellenir',
         'Düzeltme: ayarlarda değişiklik yokken her açılışta PUBG ayar dosyasının yeni yedeği alınıyordu; artık sadece değişiklik olunca, en fazla 5 yedek',
@@ -72,23 +74,31 @@ CHANGES = [
         'Resmî PUBG API verisi, maç bittikten sonra: oyuna dokunmaz, ban riski yok. Maçlar bir kez indirilir, sonra saniyeler içinde açılır',
     ]),
     ('1.6.0', [
-        'Yeni: Görev Yöneticisi sekmesi — Performans ekranının aynısı: CPU, Bellek, her disk, Ethernet/Wi-Fi ve GPU; 60 saniyelik grafikler, mantıksal işlemci grafikleri, GPU motorları (3D, Copy, Video Encode/Decode), aynı Windows sayaçları',
-        "Harici program yok: HWiNFO, Core Temp ve GPU-Z artık başlatılmıyor ve ayarlarına dokunulmuyor; her şey Windows'tan ve ekran kartı sürücüsünden okunuyor",
+        'Yeni: Görev Yöneticisi sekmesi — Performans ekranının aynısı: CPU, Bellek, her disk, Ethernet/Wi-Fi ve GPU; 60 saniyelik grafikler, mantıksal '
+        'işlemci grafikleri, GPU motorları (3D, Copy, Video Encode/Decode), aynı Windows sayaçları',
+        "Harici program yok: HWiNFO, Core Temp ve GPU-Z artık başlatılmıyor ve ayarlarına dokunulmuyor; her şey Windows'tan ve ekran kartı sürücüsünden "
+        "okunuyor",
         "Ekran kartı çekirdek ve bellek saati artık Windows'tan (Görev Yöneticisi ile aynı kaynak)",
-        'Daha az işlemci: pencere simge durumundayken ya da oyun öndeyken ekran çizilmiyor (ortalama %0.1); Görev Yöneticisi sekmesi sadece açıkken ölçüm yapıyor',
+        'Daha az işlemci: pencere simge durumundayken ya da oyun öndeyken ekran çizilmiyor (ortalama %0.1); Görev Yöneticisi sekmesi sadece açıkken ölçüm '
+        'yapıyor',
         "Ana pencere artık 'her zaman üstte' değil: tam ekran oyunun özel modunu bozmasın (mini mod üstte kalır)",
     ]),
     ('1.5.1', [
-        "Düzeltme: HWiNFO kuruluyken program onu başlatamıyordu (Windows'un özel izin kuralı), Core Temp'e dönüyordu; artık HWiNFO açılıyor ve işlemci sıcaklığı AMD Software ile aynı gösteriliyor",
+        "Düzeltme: HWiNFO kuruluyken program onu başlatamıyordu (Windows'un özel izin kuralı), Core Temp'e dönüyordu; artık HWiNFO açılıyor ve işlemci "
+        "sıcaklığı AMD Software ile aynı gösteriliyor",
     ]),
     ('1.5.0', [
-        'Yeni: Maç sonu koç raporu — her maçın tekrarında Rapor sekmesi: sıra, hasar, isabet, kafa vuruşu, iniş, ilk çatışma, ölüm anı ve sebebi, silah tablosu, öneriler',
-        'Rapor, maçın anlarını bilgisayarının o anki performansıyla eşleştirir: ölümünden önceki 15 saniyedeki FPS, takılma ve ping; çatışmalardaki FPS; FPS grafiği',
+        'Yeni: Maç sonu koç raporu — her maçın tekrarında Rapor sekmesi: sıra, hasar, isabet, kafa vuruşu, iniş, ilk çatışma, ölüm anı ve sebebi, silah '
+        'tablosu, öneriler',
+        'Rapor, maçın anlarını bilgisayarının o anki performansıyla eşleştirir: ölümünden önceki 15 saniyedeki FPS, takılma ve ping; çatışmalardaki FPS; FPS '
+        'grafiği',
         'Program oyun sırasında her saniyenin performansını kaydeder (15 gün saklanır)',
-        "Oyun açıkken yeni maç bitince rapor kendiliğinden hazırlanır ve 'Maç raporu hazır' bandı çıkar (oyunu etkilememek için en düşük öncelikte, büyük harita indirmeden)",
+        "Oyun açıkken yeni maç bitince rapor kendiliğinden hazırlanır ve 'Maç raporu hazır' bandı çıkar (oyunu etkilememek için en düşük öncelikte, büyük "
+        "harita indirmeden)",
     ]),
     ('1.4.0', [
-        'Yeni: Maç Tekrarı sekmesi (pubg.sh benzeri) — son maçlarını haritada oynat: tüm oyuncuların hareketi, mavi bölge / beyaz çember / kırmızı bölge, atış çizgileri, öldürme ve ölüm yerleri, kare paketler',
+        'Yeni: Maç Tekrarı sekmesi (pubg.sh benzeri) — son maçlarını haritada oynat: tüm oyuncuların hareketi, mavi bölge / beyaz çember / kırmızı bölge, '
+        'atış çizgileri, öldürme ve ölüm yerleri, kare paketler',
         'Tekrar sayfası: yakınlaştırma, zaman çizelgesi (öldürme ve ölüm işaretli), 1x-80x hız, takım listesi, öldürme akışı, oyuncu takibi, kısayol tuşları',
         'Resmî PUBG haritaları; yüksek çözünürlüklü harita bir kez indirilip döşemelere bölünür, yakınlaştırınca da keskin',
         "Veriler resmî PUBG API'sinden, maç bittikten sonra: oyun sırasında hiçbir şey okunmaz, hile değildir",
@@ -100,12 +110,15 @@ CHANGES = [
         'Yeni öneri: efekt sesi %100 (ayak ve araç sesleri bu kanalda)',
     ]),
     ('1.3.0', [
-        'Yeni: Takım Sesi sekmesi — mikrofon, PUBG oyun içi ses ve Discord ayarları kontrol edilir; arka plan sesi gitmesin diye öneriler (Krisp, bas-konuş, AMD Noise Suppression, Stereo Karışımı uyarısı) ve tek tıkla uygulama',
-        "İşlemci sıcaklığı artık AMD Software (Adrenalin) ve Ryzen Master ile aynı: HWiNFO'nun CPU Tctl/Tdie değeri. HWiNFO kuruluysa program onu kendisi ayarlar ve arka planda başlatır",
+        'Yeni: Takım Sesi sekmesi — mikrofon, PUBG oyun içi ses ve Discord ayarları kontrol edilir; arka plan sesi gitmesin diye öneriler (Krisp, bas-konuş, '
+        'AMD Noise Suppression, Stereo Karışımı uyarısı) ve tek tıkla uygulama',
+        "İşlemci sıcaklığı artık AMD Software (Adrenalin) ve Ryzen Master ile aynı: HWiNFO'nun CPU Tctl/Tdie değeri. HWiNFO kuruluysa program onu kendisi "
+        "ayarlar ve arka planda başlatır",
         "Core Temp sadece HWiNFO yoksa kullanılır (çekirdek sensörü, Tctl/Tdie'den birkaç derece düşük çıkabilir)",
     ]),
     ('1.2.0', [
-        'Yeni: Donanım Testi sekmesi — sensör kontrolü, işlemci stres ve ısıdan hız düşürme testi, RAM hız ve yaz-oku kontrolü, PUBG diskinde hız testi; sonuçlar önceki testle karşılaştırılır',
+        'Yeni: Donanım Testi sekmesi — sensör kontrolü, işlemci stres ve ısıdan hız düşürme testi, RAM hız ve yaz-oku kontrolü, PUBG diskinde hız testi; '
+        'sonuçlar önceki testle karşılaştırılır',
         "Ekran kartı sıcaklığı, yükü ve VRAM artık Windows'tan, Görev Yöneticisi ile aynı kaynaktan ve sadece oyunun çalıştığı karttan okunuyor",
         'Düzeltme: işlemcisinde grafik birimi olan bilgisayarlarda (ör. Ryzen 7000/9000 + NVIDIA) yanlış kartın sıcaklığı/yükü gösteriliyordu',
         "İşlemci yükü ve hızı Görev Yöneticisi'nin sayacından (eskisi ~10 puan düşük gösteriyordu)",

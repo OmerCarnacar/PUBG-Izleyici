@@ -2,10 +2,13 @@
 import json
 import os
 import re
-import urllib.request, urllib.parse, urllib.error
+import urllib.error
+import urllib.parse
+import urllib.request
+
 from ..config import DATA
-from ..winutil import INI, read_ini
 from ..hardware import num
+from ..winutil import INI, read_ini
 
 PUBG_API = 'https://api.pubg.com/shards/steam'
 HIST = os.path.join(DATA, 'gecmis.json')

@@ -1,11 +1,13 @@
 # Ağ ölçümü (ICMP ping + trafik)
 import collections
 import ctypes
-import psutil
 import socket
 import struct
 import threading
 import time
+
+import psutil
+
 
 class NetMon:
     def __init__(self, host='1.1.1.1'):

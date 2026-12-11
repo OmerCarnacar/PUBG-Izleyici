@@ -3,8 +3,10 @@ import collections
 import ctypes
 import re
 import tkinter as tk
+
 from ..config import px
 from ..sensors.pdh import _FMTV, pdh_items
+
 
 class TmCounters:
     """Görev Yöneticisi'nin Performans sekmesindeki değerler, aynı PDH sayaçlarından. Sadece sekme açıkken okunur
@@ -81,7 +83,8 @@ class TmCounters:
             types[t] = max(types.get(t, 0), min(100.0, v))
         o['gpu_eng'] = types
         o['gpu'] = max(types.values(), default=0)
-        pick = lambda k: max([v for n, v in self.many(k) if not self.luid or self.luid in n.lower()] or [0])
+        def pick(k):
+            return max([v for n, v in self.many(k) if not self.luid or self.luid in n.lower()] or [0])
         o['ded'], o['shr'] = pick('ded'), pick('shr')
         return o
 

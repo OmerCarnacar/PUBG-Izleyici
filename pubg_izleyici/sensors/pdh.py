@@ -4,7 +4,9 @@ import ctypes
 import re
 import struct
 import winreg
+
 from ..winutil import reg
+
 
 class _FMTV(ctypes.Structure):
     _fields_ = [('CStatus', ctypes.c_uint32), ('doubleValue', ctypes.c_double)]

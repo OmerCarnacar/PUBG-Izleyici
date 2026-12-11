@@ -9,8 +9,12 @@ import subprocess
 import sys
 import threading
 import time
-import urllib.request, urllib.parse, urllib.error
+import urllib.error
+import urllib.parse
+import urllib.request
+
 from ..config import GAME, NOWIN, TOOLS
+
 
 def get_presentmon():
     found = sorted(glob.glob(os.path.join(TOOLS, 'PresentMon*.exe')), key=os.path.getmtime)

@@ -4,11 +4,13 @@ import datetime
 import glob
 import json
 import os
-import psutil
 import re
 import shutil
 import threading
 import winreg
+
+import psutil
+
 from .config import DATA, GAME
 from .sensors.sharedmem import cpu_sensor
 from .winutil import BG_APPS, GFX, INI, QL, powercfg, ps, read_ini, reg
@@ -39,18 +41,21 @@ def displays():
     u = ctypes.WinDLL('user32')
     res, i = [], 0
     while True:
-        dd = DISPLAY_DEVICEW(); dd.cb = ctypes.sizeof(dd)
+        dd = DISPLAY_DEVICEW()
+        dd.cb = ctypes.sizeof(dd)
         if not u.EnumDisplayDevicesW(None, i, ctypes.byref(dd), 0):
             break
         i += 1
         if not dd.StateFlags & 1:  # bağlı masaüstüne ait değil
             continue
-        cur = DEVMODEW(); cur.dmSize = ctypes.sizeof(cur)
+        cur = DEVMODEW()
+        cur.dmSize = ctypes.sizeof(cur)
         if not u.EnumDisplaySettingsW(dd.DeviceName, -1, ctypes.byref(cur)):
             continue
         mx, j = 0, 0
         while True:
-            m = DEVMODEW(); m.dmSize = ctypes.sizeof(m)
+            m = DEVMODEW()
+            m.dmSize = ctypes.sizeof(m)
             if not u.EnumDisplaySettingsW(dd.DeviceName, j, ctypes.byref(m)):
                 break
             j += 1
@@ -102,7 +107,7 @@ $o.os=[ordered]@{name=$os.Caption;build=$os.BuildNumber;ubr=(Get-ItemProperty 'H
 $o.disks=@(Get-PhysicalDisk | ForEach-Object { [ordered]@{name=$_.FriendlyName;type="$($_.MediaType)";bus="$($_.BusType)";gb=[math]::Round($_.Size/1GB);health="$($_.HealthStatus)";id="$($_.DeviceId)"} })
 $o.mon=@(Get-CimInstance -Namespace root\wmi WmiMonitorID -ErrorAction SilentlyContinue | ForEach-Object { -join ($_.UserFriendlyName | Where-Object { $_ } | ForEach-Object { [char]$_ }) })
 $o.vbs=(Get-CimInstance -Namespace root\Microsoft\Windows\DeviceGuard Win32_DeviceGuard -ErrorAction SilentlyContinue).VirtualizationBasedSecurityStatus
-$o | ConvertTo-Json -Depth 4 -Compress''', timeout=60)
+$o | ConvertTo-Json -Depth 4 -Compress''', timeout=60)  # noqa: E501 (PowerShell betiği tek satır komutlar)
     try:
         h = json.loads(js)
     except Exception:
@@ -113,7 +118,8 @@ $o | ConvertTo-Json -Depth 4 -Compress''', timeout=60)
     except Exception:
         h['disp'] = []
     h['ram_gb'] = round(psutil.virtual_memory().total / 1024 ** 3)
-    HW.clear(); HW.update(h)
+    HW.clear()
+    HW.update(h)
     v = max([g['vram'] for g in h['gpus']] or [0])
     if v:
         LIM['vfull'] = int(v * 0.94)
@@ -303,7 +309,8 @@ def check_input(dpi=0):
         eff = dpi * gen[1]
         st = 'ok' if 6 <= eff <= 14 else 'warn'
         out.append((st, 'Etkin hassasiyet (DPI × oyun)', f'{dpi} DPI × {gen[1]:.4f} = {eff:.1f}', '6 – 14 arası',
-                    'Bu aralık profesyonel PUBG oyuncularının çoğunun kullandığı aralık (yaklaşık bir değer). Yüksekse nişan titrer, düşükse dönüşlerde yetişemezsin.'))
+                    'Bu aralık profesyonel PUBG oyuncularının çoğunun kullandığı aralık (yaklaşık bir değer). Yüksekse nişan titrer, düşükse dönüşlerde '
+                    'yetişemezsin.'))
         if dpi > 3200:
             out.append(('warn', 'Fare DPI', str(dpi), '400 – 1600',
                         'Çok yüksek DPI küçük el titremelerini de büyütür. DPI\'ı düşürüp oyun içi hassasiyeti artır.'))
@@ -355,7 +362,8 @@ def check_input(dpi=0):
                 '10 değerinde fare hareketi 1:1 aktarılır. Oyun ham giriş kullandığı için oyun içini etkilemez, menü ve masaüstünü etkiler.'))
     acc = str(reg(winreg.HKEY_CURRENT_USER, r'Control Panel\Mouse', 'MouseSpeed') or '1')
     out.append(('ok' if acc == '0' else 'warn', 'Fare ivmesi (İşaretçi hassasiyetini artır)', 'Kapalı' if acc == '0' else 'Açık', 'Kapalı',
-                'Açıkken hızlı hareket daha uzağa gider. PUBG ham giriş kullanır, oyun içi nişanı etkilemez. Masaüstü ve menüde kapalı olması tutarlılık sağlar.'))
+                'Açıkken hızlı hareket daha uzağa gider. PUBG ham giriş kullanır, oyun içi nişanı etkilemez. Masaüstü ve menüde kapalı olması tutarlılık '
+                'sağlar.'))
     out.append(('info', 'Fare yoklama hızı (polling)', 'okunamıyor', '1000 Hz veya üstü',
                 'Farenin kendi yazılımından kontrol et (ASUS ise Armoury Crate). 125/500 Hz takılma gibi hissettirir.'))
 
@@ -380,13 +388,17 @@ def apply_input():
     upd = 3  # SPIF_UPDATEINIFILE | SPIF_SENDCHANGE
     if str(reg(winreg.HKEY_CURRENT_USER, r'Control Panel\Mouse', 'MouseSpeed') or '1') != '0':
         arr = (ctypes.c_int * 3)(0, 0, 0)
-        u.SystemParametersInfoW(0x0004, 0, arr, upd); msgs.append('Fare ivmesi → Kapalı')
+        u.SystemParametersInfoW(0x0004, 0, arr, upd)
+        msgs.append('Fare ivmesi → Kapalı')
     if str(reg(winreg.HKEY_CURRENT_USER, r'Control Panel\Mouse', 'MouseSensitivity') or '10') != '10':
-        u.SystemParametersInfoW(0x0071, 0, ctypes.c_void_p(10), upd); msgs.append('Windows işaretçi hızı → 10')
+        u.SystemParametersInfoW(0x0071, 0, ctypes.c_void_p(10), upd)
+        msgs.append('Windows işaretçi hızı → 10')
     if str(reg(winreg.HKEY_CURRENT_USER, r'Control Panel\Keyboard', 'KeyboardDelay') or '1') != '0':
-        u.SystemParametersInfoW(0x0017, 0, None, upd); msgs.append('Klavye tekrar gecikmesi → 0')
+        u.SystemParametersInfoW(0x0017, 0, None, upd)
+        msgs.append('Klavye tekrar gecikmesi → 0')
     if str(reg(winreg.HKEY_CURRENT_USER, r'Control Panel\Keyboard', 'KeyboardSpeed') or '31') != '31':
-        u.SystemParametersInfoW(0x000B, 31, None, upd); msgs.append('Klavye tekrar hızı → 31')
+        u.SystemParametersInfoW(0x000B, 31, None, upd)
+        msgs.append('Klavye tekrar hızı → 31')
     for path, default, okv, nm in (('StickyKeys', '510', '506', 'Yapışkan Tuşlar kısayolu → Kapalı'),
                                    ('Keyboard Response', '126', '122', 'Filtre Tuşları kısayolu → Kapalı'),
                                    ('ToggleKeys', '62', '58', 'Geçiş Tuşları kısayolu → Kapalı')):
@@ -428,9 +440,11 @@ def apply_recommended():
                 setk(key, reco)
                 msgs.append(f'{name}: {QL.get(int(v))} → {QL.get(reco)}')
         if num(d.get('sg.ResolutionQuality'), 100) != 100:
-            setk('sg.ResolutionQuality', '100.000000'); msgs.append('Render Ölçeği → 100')
+            setk('sg.ResolutionQuality', '100.000000')
+            msgs.append('Render Ölçeği → 100')
         if d.get('GraphicsAPI', '').upper() == 'DX12':
-            txt = re.sub(r'(?m)^GraphicsAPI=DX12\r?\n', '', txt); msgs.append('DirectX 12 → DirectX 11')
+            txt = re.sub(r'(?m)^GraphicsAPI=DX12\r?\n', '', txt)
+            msgs.append('DirectX 12 → DirectX 11')
         for k in ('FullscreenMode', 'PreferredFullscreenMode', 'LastConfirmedFullscreenMode'):
             if d.get(k, '0') != '0':
                 setk(k, '0')
@@ -438,7 +452,8 @@ def apply_recommended():
             msgs.append('Ekran modu → Tam ekran')
         fov = num(d.get('FpsCameraFov'), 0)
         if fov and fov < 100:
-            setk('FpsCameraFov', '103.000000'); msgs.append(f'FPP görüş açısı (FOV): {fov:.0f} → 103')
+            setk('FpsCameraFov', '103.000000')
+            msgs.append(f'FPP görüş açısı (FOV): {fov:.0f} → 103')
         cap = LIM['cap']
         # PUBG'nin tanıdığı değer "Customizable". Eski sürümler "Custom" yazıyordu; oyun bunu tanımayıp
         # sınırsıza dönüyordu, yani FPS sınırı hiç uygulanmıyordu.
@@ -448,14 +463,16 @@ def apply_recommended():
             setk('FrameRateLimit', f'{cap:.6f}')
             msgs.append(f'Oyun içi FPS sınırı → Özel {cap}')
         if d.get('LobbyFrameRateLimitType', 'Fixed_60') not in ('Fixed_30', 'Fixed_60'):
-            setk('LobbyFrameRateLimitType', 'Fixed_60'); msgs.append('Lobi FPS sınırı → 60')
+            setk('LobbyFrameRateLimitType', 'Fixed_60')
+            msgs.append('Lobi FPS sınırı → 60')
         if num(d.get('EffectSoundVolume'), 100) < 99.5:
             setk('EffectSoundVolume', '100.000000')
             msgs.append(f"Efekt sesi: %{num(d.get('EffectSoundVolume'), 0):.0f} → %100")
         for k, v, nm in (('bUseVSync', 'False', 'V-Sync → Kapalı'), ('bMotionBlur', 'False', 'Hareket bulanıklığı → Kapalı'),
                          ('bSharpen', 'True', 'Keskinleştirme → Açık'), ('bPreloadingMap', 'True', 'Haritayı önceden yükle → Açık')):
             if k in d and d[k] != v:
-                setk(k, v); msgs.append(nm)
+                setk(k, v)
+                msgs.append(nm)
         if txt != orig:  # değişiklik yoksa dosyaya dokunma, yedek de alma (her açılışta yedek birikmesin)
             bak = INI + f'.izleyici_yedek_{datetime.datetime.now():%Y%m%d_%H%M%S}'
             shutil.copy2(INI, bak)
@@ -474,7 +491,8 @@ def apply_recommended():
 
     try:
         if reg(winreg.HKEY_CURRENT_USER, r'Software\Microsoft\GameBar', 'AutoGameModeEnabled') == 0:
-            setreg(winreg.HKEY_CURRENT_USER, r'Software\Microsoft\GameBar', 'AutoGameModeEnabled', 1); msgs.append('Oyun Modu → Açık')
+            setreg(winreg.HKEY_CURRENT_USER, r'Software\Microsoft\GameBar', 'AutoGameModeEnabled', 1)
+            msgs.append('Oyun Modu → Açık')
         if reg(winreg.HKEY_CURRENT_USER, r'System\GameConfigStore', 'GameDVR_Enabled') != 0:
             setreg(winreg.HKEY_CURRENT_USER, r'System\GameConfigStore', 'GameDVR_Enabled', 0)
             setreg(winreg.HKEY_CURRENT_USER, r'Software\Microsoft\Windows\CurrentVersion\GameDVR', 'AppCaptureEnabled', 0)
@@ -486,7 +504,8 @@ def apply_recommended():
         msgs.append(f'Windows ayarı yazılamadı: {e}')
     plan = powercfg('/getactivescheme').lower()
     if plan and not any(x in plan for x in ('nihai', 'ultimate', 'yüksek', 'high')):
-        powercfg('/setactive', 'SCHEME_MIN'); msgs.append('Güç planı → Yüksek performans')
+        powercfg('/setactive', 'SCHEME_MIN')
+        msgs.append('Güç planı → Yüksek performans')
     msgs += apply_input()
     if len(msgs) <= 1:
         msgs.insert(0, 'Değiştirilecek bir şey yoktu, ayarlar zaten önerilen değerlerde.')
