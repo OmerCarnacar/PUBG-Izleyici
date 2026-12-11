@@ -23,12 +23,17 @@ S = 1.0  # ekran ölçeği (96 DPI = 1.0); pencere açılınca hesaplanır
 def px(v):
     return int(round(v * S))
 
-VERSION = '1.12.0'
+VERSION = '1.13.0'
 REPO = 'OmerCarnacar/PUBG-Izleyici'
 DEV = 'Ömer Çarnaçar'
 LINKEDIN = 'https://www.linkedin.com/in/omercarnacar'  # talep, öneri ve hata bildirimleri buradan
 # Her sürümde en üste eklenir; program güncellenince "Yenilikler" penceresinde gösterilir.
 CHANGES = [
+    ('1.13.0', [
+        'Yayıncı karşılaşmaları artık maç bazlı: maç listesinde yayıncıyla karşılaştığın maçın hemen altında pembe satır çıkar',
+        '"Yayıncılar" listesi maç maç gruplanır (tarih, harita, mod)',
+        'Her karşılaşmada Twitch linki görünür; tıklayınca açılır, "Linki kopyala" ile arkadaşına gönderebilirsin',
+    ]),
     ('1.12.0', [
         'Yeni: Maç Tekrarı\'nda "Yayıncılar" — seni yayında deviren ya da öldüren, ya da senin devirdiğin yayıncılar listelenir',
         'Her karşılaşmada tarih, harita, silah ve mesafe; "Videoda izle" Twitch kaydını tam o ana açar',

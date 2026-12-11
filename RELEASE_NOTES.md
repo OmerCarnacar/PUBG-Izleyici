@@ -1,3 +1,3 @@
-- Yeni: Maç Tekrarı'nda "Yayıncılar" — seni yayında deviren ya da öldüren, ya da senin devirdiğin yayıncılar listelenir
-- Her karşılaşmada tarih, harita, silah ve mesafe; "Videoda izle" Twitch kaydını tam o ana açar
-- Veri PUBG Report'tan (yayıncı maçlarını resmî PUBG verisiyle eşleştirir); karşılaşmalar maçtan birkaç saat sonra görünür, Twitch kayıtları birkaç hafta sonra silinebilir
+- Yayıncı karşılaşmaları artık maç bazlı: maç listesinde yayıncıyla karşılaştığın maçın hemen altında pembe satır çıkar
+- "Yayıncılar" listesi maç maç gruplanır (tarih, harita, mod)
+- Her karşılaşmada Twitch linki görünür; tıklayınca açılır, "Linki kopyala" ile arkadaşına gönderebilirsin

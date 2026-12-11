@@ -1275,7 +1275,7 @@ class App:
     # ---------------- Maç tekrarı sekmesi ----------------
     def build_replay_tab(self):
         A = self.f_rp
-        self.rp_done, self.rp_busy, self.rp_rows = False, False, []
+        self.rp_done, self.rp_busy, self.rp_rows, self.rp_streams = False, False, [], {}
         tk.Label(A, text='Son maçlarını haritada oynat: herkesin hareketi, mavi bölge, atışlar ve öldürmeler. Resmî PUBG verisiyle, '
                          'maç bittikten ~1 dakika sonra hazır olur. Tekrar tarayıcıda açılır. '
                          '"İndir" tekrarı tek dosya yapar: arkadaşına gönder, telefonda da izlenir.',
@@ -1343,6 +1343,12 @@ class App:
 
         def work():
             aid, nm, ids = recent_matches(key, name)
+            self.rp_streams = {}
+            try:
+                for e in streamer_encounters(aid, nm):
+                    self.rp_streams.setdefault(e['match'], []).append(e)
+            except Exception:
+                pass  # PUBG Report'a ulaşılamazsa maç listesi yine gelir
             out = []
             for i, mid in enumerate(ids):
                 try:
@@ -1395,21 +1401,40 @@ class App:
                                  'PUBG Report\'a düşer; sonra tekrar bak.', bg=C_BG, fg=C_SUB, font=(F_UI, 10), anchor='w', justify='left',
                          wraplength=px(860)).pack(fill='x', pady=8)
                 return
-            self.rp_status(f'📺 {len(res)} yayıncı karşılaşması. "Videoda izle" Twitch kaydını o ana açar '
-                           '(Twitch kayıtları birkaç hafta sonra silinebilir).', 1, C_OK)
+            groups = {}
             for e in res:
-                col = C_BAD if e['you_victim'] else C_OK
-                bg = mix(C_CARD, C_PINK, 0.06)
-                f = tk.Frame(L, bg=bg, highlightthickness=1, highlightbackground=mix(C_LINE, C_PINK, 0.3)); f.pack(fill='x', pady=3)
-                tk.Frame(f, bg=col, width=px(4)).pack(side='left', fill='y')
-                tk.Label(f, text='📺', bg=bg, fg=C_PINK, font=(F_UI, 16)).pack(side='left', padx=(10, 4))
-                info = tk.Frame(f, bg=bg); info.pack(side='left', fill='x', expand=True, pady=6)
-                tk.Label(info, text=e['what'], bg=bg, fg=C_TXT, font=(F_UI, 11, 'bold'), anchor='w').pack(fill='x')
-                det = '  ·  '.join(x for x in (e['when'], f"{e['map']} {e['mode']}".strip(), e['weapon'],
-                                              f"{e['dist']} m" if e.get('dist') else '') if x)
-                tk.Label(info, text=det, bg=bg, fg=C_SUB, font=(F_UI, 9), anchor='w').pack(fill='x')
-                cbtn(f, '▶  Videoda izle', lambda u=e['url']: webbrowser.open(u), C_PINK).pack(side='right', padx=10)
+                groups.setdefault(e['match'], []).append(e)
+            self.rp_status(f'📺 {len(groups)} maçta {len(res)} yayıncı karşılaşması. "Videoda izle" Twitch kaydını o ana açar '
+                           '(Twitch kayıtları birkaç hafta sonra silinebilir).', 1, C_OK)
+            for mid, evs in groups.items():
+                e0 = evs[0]
+                tk.Label(L, text=f"MAÇ  ·  {e0['when']}  ·  {e0['map']} {e0['mode']}".upper(), bg=C_BG, fg=C_SUB,
+                         font=(F_UI, 8, 'bold'), anchor='w').pack(fill='x', pady=(10, 2))
+                for e in evs:
+                    self.stream_line(L, e)
         self.bg(work, done)
+
+    def stream_line(self, parent, e, top_pad=3):
+        """Bir yayıncı karşılaşması: ne oldu, ayrıntılar, tıklanır Twitch linki, Videoda izle ve Linki kopyala."""
+        col = C_BAD if e['you_victim'] else C_OK
+        bg = mix(C_CARD, C_PINK, 0.07)
+        f = tk.Frame(parent, bg=bg, highlightthickness=1, highlightbackground=mix(C_LINE, C_PINK, 0.35)); f.pack(fill='x', pady=(top_pad, 3))
+        tk.Frame(f, bg=col, width=px(4)).pack(side='left', fill='y')
+        tk.Label(f, text='📺', bg=bg, fg=C_PINK, font=(F_UI, 15)).pack(side='left', padx=(10, 4))
+        info = tk.Frame(f, bg=bg); info.pack(side='left', fill='x', expand=True, pady=5)
+        tk.Label(info, text=e['what'], bg=bg, fg=C_TXT, font=(F_UI, 10, 'bold'), anchor='w').pack(fill='x')
+        det = '  ·  '.join(x for x in (e['when'], f"{e['map']} {e['mode']}".strip(), e['weapon'],
+                                      f"{e['dist']} m" if e.get('dist') else '') if x)
+        tk.Label(info, text=det, bg=bg, fg=C_SUB, font=(F_UI, 9), anchor='w').pack(fill='x')
+        ln = tk.Label(info, text=e['url'], bg=bg, fg=C_ACC, font=(F_UI, 9, 'underline'), anchor='w', cursor='hand2')
+        ln.pack(fill='x')
+        ln.bind('<Button-1>', lambda ev, u=e['url']: webbrowser.open(u))
+
+        def copy(u=e['url']):
+            self.root.clipboard_clear(); self.root.clipboard_append(u)
+            self.rp_status('✔ Link kopyalandı: ' + u, 1, C_OK)
+        cbtn(f, '▶  Videoda izle', lambda u=e['url']: webbrowser.open(u), C_PINK).pack(side='right', padx=(4, 10))
+        cbtn(f, '🔗  Linki kopyala', copy, C_ACC, solid=False).pack(side='right')
 
     def rp_row(self, m):
         f = tk.Frame(self.rp_list, bg=C_CARD, highlightthickness=1, highlightbackground=C_LINE)
@@ -1437,6 +1462,8 @@ class App:
         if not m.get('tel'):
             b.config(state='disabled', text='veri yok')
             d.config(state='disabled')
+        for e in self.rp_streams.get(m['id'], []):
+            self.stream_line(self.rp_list, e, top_pad=0)
 
     def share_replay(self, m, btn):
         """Tekrarı tek dosya olarak İndirilenler'e kaydeder: telefonda açılır, arkadaşa gönderilebilir (WhatsApp, Telegram, Discord)."""
