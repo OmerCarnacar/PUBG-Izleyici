@@ -28,7 +28,7 @@ from .pubg.api import MODES, fetch_account, gfx_snapshot, load_hist, save_hist
 from .updater import check_update, download_update, install_update
 from .hwtest import cpu_test, disk_test, find_pubg_dir, load_hwtests, ram_test, save_hwtests
 from .voice import apply_voice, check_voice
-from .pubg.streams import streamer_encounters
+from .pubg.streams import deep_scan, load_deep, streamer_encounters
 from .pubg.replay import MAP_INFO, MODE_TR, build_hd_tiles, build_replay, match_summary, recent_matches
 from .pubg.coach import PerfLog
 from .ui.taskman import TmCounters, TmGraph, fmt_bits, fmt_bytes, fmt_rate
@@ -1349,6 +1349,8 @@ class App:
                     self.rp_streams.setdefault(e['match'], []).append(e)
             except Exception:
                 pass  # PUBG Report'a ulaşılamazsa maç listesi yine gelir
+            for mid, xs in load_deep().items():
+                self.rp_streams.setdefault(mid, []).extend(self.near_item(x) for x in sorted(xs, key=lambda x: x['dist']))
             out = []
             for i, mid in enumerate(ids):
                 try:
@@ -1381,30 +1383,43 @@ class App:
         if not c.get('api'):
             self.rp_status('Önce PUBG Hesap sekmesinde ücretsiz API anahtarını gir.', 0, C_BAD); return
         self.rp_busy = True
-        self.rp_status('Yayıncı karşılaşmaları aranıyor (PUBG Report)…', 0.3)
+        self.rp_status('Yayıncılar aranıyor (PUBG Report)… İlk taramada maç başına birkaç saniye; sonra sadece yeni maçlar.', 0.02)
 
         def work():
-            aid, nm, _ = recent_matches(c['api'], c.get('name', ''), limit=1)
-            return streamer_encounters(aid, nm)
+            try:  # tarama oyunu yavaşlatmasın
+                ctypes.windll.kernel32.SetThreadPriority(ctypes.windll.kernel32.GetCurrentThread(), -2)
+            except Exception:
+                pass
+            aid, nm, near = deep_scan(c['api'], c.get('name', ''), 100, lambda txt, f=None: self.rp_status('⏳ ' + txt, f))
+            res = streamer_encounters(aid, nm)
+            direct = {(e['match']) for e in res}
+            # doğrudan karşılaşma olan maçta aynı yayıncı yakınlık satırında tekrar etmesin
+            names = {(e['match'], e['streamer']) for e in res}
+            res += [self.near_item(x) for x in near if (x['match'], x['streamer']) not in names]
+            return res, direct
 
         def done(res, err):
             self.rp_busy = False
             if err:
                 self.rp_status(f'Yayıncı karşılaşmaları alınamadı: {err}', 0, C_BAD); return
+            res, _direct = res
             for w in self.rp_list.winfo_children():
                 w.destroy()
             self.rp_done = False  # sekmeye dönünce maç listesi yeniden gelsin
             L = self.rp_list
             if not res:
                 self.rp_status('Kayıtlı yayıncı karşılaşması yok.', 1, C_OK)
-                tk.Label(L, text='Henüz bir yayıncının yayınında görünmemişsin. Yayıncılarla karşılaşmalar maçtan birkaç saat sonra '
+                tk.Label(L, text='Son maçlarında yayında olan bir yayıncı bulunamadı. Yayıncılarla karşılaşmalar maçtan birkaç saat sonra '
                                  'PUBG Report\'a düşer; sonra tekrar bak.', bg=C_BG, fg=C_SUB, font=(F_UI, 10), anchor='w', justify='left',
                          wraplength=px(860)).pack(fill='x', pady=8)
                 return
             groups = {}
             for e in res:
                 groups.setdefault(e['match'], []).append(e)
-            self.rp_status(f'📺 {len(groups)} maçta {len(res)} yayıncı karşılaşması. "Videoda izle" Twitch kaydını o ana açar '
+            # önce doğrudan çatıştığın ve sana yakın geçen yayıncıların olduğu maçlar
+            order = sorted(groups, key=lambda k: min(0 if not x.get('near') else x['near'] for x in groups[k]))
+            groups = {k: groups[k] for k in order}
+            self.rp_status(f'📺 {len(groups)} maçta {len(res)} yayıncı. "Videoda izle" Twitch kaydını o ana açar '
                            '(Twitch kayıtları birkaç hafta sonra silinebilir).', 1, C_OK)
             for mid, evs in groups.items():
                 e0 = evs[0]
@@ -1414,9 +1429,17 @@ class App:
                     self.stream_line(L, e)
         self.bg(work, done)
 
+    def near_item(self, x):
+        """Derin tarama sonucu: aynı maçta yayında olan yayıncı ve sana en yakın anı."""
+        d = x['dist']
+        how = 'yanındaydı' if d < 100 else ('yakınındaydı, görünmüş olabilirsin' if d < 400 else 'aynı maçtaydı, uzaktaydı')
+        return {'streamer': x['streamer'], 'you_victim': False, 'near': d, 'match': x['match'], 'url': x['url'],
+                'what': f"{x['streamer']} yayındaydı · sana en yakın {d} m ({how})", 'when': x['when'], 'map': x['map'],
+                'mode': x['mode'], 'weapon': '', 'dist': None, 'col': C_PINK if d < 100 else (C_WARN if d < 400 else C_SUB)}
+
     def stream_line(self, parent, e, top_pad=3):
         """Bir yayıncı karşılaşması: ne oldu, ayrıntılar, tıklanır Twitch linki, Videoda izle ve Linki kopyala."""
-        col = C_BAD if e['you_victim'] else C_OK
+        col = e.get('col') or (C_BAD if e['you_victim'] else C_OK)
         bg = mix(C_CARD, C_PINK, 0.07)
         f = tk.Frame(parent, bg=bg, highlightthickness=1, highlightbackground=mix(C_LINE, C_PINK, 0.35)); f.pack(fill='x', pady=(top_pad, 3))
         tk.Frame(f, bg=col, width=px(4)).pack(side='left', fill='y')

@@ -23,12 +23,19 @@ S = 1.0  # ekran ölçeği (96 DPI = 1.0); pencere açılınca hesaplanır
 def px(v):
     return int(round(v * S))
 
-VERSION = '1.13.0'
+VERSION = '1.14.0'
 REPO = 'OmerCarnacar/PUBG-Izleyici'
 DEV = 'Ömer Çarnaçar'
 LINKEDIN = 'https://www.linkedin.com/in/omercarnacar'  # talep, öneri ve hata bildirimleri buradan
 # Her sürümde en üste eklenir; program güncellenince "Yenilikler" penceresinde gösterilir.
 CHANGES = [
+    ('1.14.0', [
+        'Yeni: derin yayıncı taraması — "Yayıncılar" artık son maçlarının hepsinde yayında olan yayıncıları da bulur, sadece seninle çatışanları değil',
+        'Her yayıncı için sana en yakın geldiği mesafe ve an: yanındaydı / yakınındaydı, görünmüş olabilirsin / uzaktaydı; Twitch kaydı tam o ana açılır',
+        'Mesafe sadece ikiniz de yere indikten sonra ölçülür (uçak sayılmaz); maçta yakınından geçen oyuncuların PUBG Report kayıtlarından bulunur',
+        'Taranan maçlar kaydedilir: ilk tarama birkaç dakika sürer, sonra sadece yeni maçlar taranır; sonuçlar maç listesinde ilgili maçın altında da görünür',
+        'Tarama düşük öncelikte çalışır, oyunu yavaşlatmaz',
+    ]),
     ('1.13.0', [
         'Yayıncı karşılaşmaları artık maç bazlı: maç listesinde yayıncıyla karşılaştığın maçın hemen altında pembe satır çıkar',
         '"Yayıncılar" listesi maç maç gruplanır (tarih, harita, mod)',

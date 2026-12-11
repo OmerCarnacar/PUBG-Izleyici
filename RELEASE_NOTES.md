@@ -1,3 +1,5 @@
-- Yayıncı karşılaşmaları artık maç bazlı: maç listesinde yayıncıyla karşılaştığın maçın hemen altında pembe satır çıkar
-- "Yayıncılar" listesi maç maç gruplanır (tarih, harita, mod)
-- Her karşılaşmada Twitch linki görünür; tıklayınca açılır, "Linki kopyala" ile arkadaşına gönderebilirsin
+- Yeni: derin yayıncı taraması — "Yayıncılar" artık son maçlarının hepsinde yayında olan yayıncıları da bulur, sadece seninle çatışanları değil
+- Her yayıncı için sana en yakın geldiği mesafe ve an: yanındaydı / yakınındaydı, görünmüş olabilirsin / uzaktaydı; Twitch kaydı tam o ana açılır
+- Mesafe sadece ikiniz de yere indikten sonra ölçülür (uçak sayılmaz); maçta yakınından geçen oyuncuların PUBG Report kayıtlarından bulunur
+- Taranan maçlar kaydedilir: ilk tarama birkaç dakika sürer, sonra sadece yeni maçlar taranır; sonuçlar maç listesinde ilgili maçın altında da görünür
+- Tarama düşük öncelikte çalışır, oyunu yavaşlatmaz
