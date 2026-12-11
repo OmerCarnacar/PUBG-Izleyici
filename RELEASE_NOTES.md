@@ -1,4 +1,3 @@
-- Yeni: Maç Tekrarı'nda her maçın yanında "İndir" butonu — tekrar tek bir dosya olur (harita içinde, ~2 MB), İndirilenler klasörüne kaydedilir
-- Dosyayı arkadaşına WhatsApp, Telegram ya da Discord ile gönder; telefonda tarayıcıda (Chrome / Safari) açılır ve izlenir
-- İndirilen tekrar PUBG'nin 14 günlük sınırından sonra da açılır; maçını kalıcı saklarsın
-- Tekrar sayfası telefona uyarlandı: küçük ekranda başlık, düğmeler ve zaman çubuğu sığar, dokunarak yakınlaştırılır
+- Yeni: Maç Tekrarı'nda "Yayıncılar" — seni yayında deviren ya da öldüren, ya da senin devirdiğin yayıncılar listelenir
+- Her karşılaşmada tarih, harita, silah ve mesafe; "Videoda izle" Twitch kaydını tam o ana açar
+- Veri PUBG Report'tan (yayıncı maçlarını resmî PUBG verisiyle eşleştirir); karşılaşmalar maçtan birkaç saat sonra görünür, Twitch kayıtları birkaç hafta sonra silinebilir

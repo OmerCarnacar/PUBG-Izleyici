@@ -23,12 +23,17 @@ S = 1.0  # ekran ölçeği (96 DPI = 1.0); pencere açılınca hesaplanır
 def px(v):
     return int(round(v * S))
 
-VERSION = '1.11.0'
+VERSION = '1.12.0'
 REPO = 'OmerCarnacar/PUBG-Izleyici'
 DEV = 'Ömer Çarnaçar'
 LINKEDIN = 'https://www.linkedin.com/in/omercarnacar'  # talep, öneri ve hata bildirimleri buradan
 # Her sürümde en üste eklenir; program güncellenince "Yenilikler" penceresinde gösterilir.
 CHANGES = [
+    ('1.12.0', [
+        'Yeni: Maç Tekrarı\'nda "Yayıncılar" — seni yayında deviren ya da öldüren, ya da senin devirdiğin yayıncılar listelenir',
+        'Her karşılaşmada tarih, harita, silah ve mesafe; "Videoda izle" Twitch kaydını tam o ana açar',
+        "Veri PUBG Report'tan (yayıncı maçlarını resmî PUBG verisiyle eşleştirir); karşılaşmalar maçtan birkaç saat sonra görünür, Twitch kayıtları birkaç hafta sonra silinebilir",
+    ]),
     ('1.11.0', [
         'Yeni: Maç Tekrarı\'nda her maçın yanında "İndir" butonu — tekrar tek bir dosya olur (harita içinde, ~2 MB), İndirilenler klasörüne kaydedilir',
         'Dosyayı arkadaşına WhatsApp, Telegram ya da Discord ile gönder; telefonda tarayıcıda (Chrome / Safari) açılır ve izlenir',

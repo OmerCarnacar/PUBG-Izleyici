@@ -13,6 +13,8 @@ PUBG'de daha iyi oynaman için: maçlarından zayıf yönlerini bulan gelişim k
 - PUBG ayar önerileri (global forumlardan derlenmiş) ve oyun kapanınca otomatik uygulama
 - Takım Sesi: mikrofon, PUBG ve Discord ayar kontrolü
 - Maç Tekrarı (pubg.sh benzeri), maç sonu koç raporu, iniş ve ölüm ısı haritası (resmî PUBG API, maç bittikten sonra)
+- Tekrarı tek dosya olarak indir: arkadaşına gönder, telefonda izlenir
+- Yayıncı karşılaşmaları: seni yayında gören yayıncılar ve Twitch kaydında o an ([PUBG Report](https://pubg.report))
 - PUBG hesap istatistikleri, otomatik güncelleme
 
 FPS ölçümü: [Intel PresentMon](https://github.com/GameTechDev/PresentMon) (MIT).
@@ -27,7 +29,7 @@ pubg_izleyici/
   hwtest.py  voice.py      donanım testi · takım sesi ayarları
   updater.py  winutil.py   otomatik güncelleme · kayıt defteri / INI yardımcıları
   sensors/                 presentmon, pdh (Windows sayaçları), nativegpu (ADL/NVML), sharedmem, net, procs
-  pubg/                    api (resmî API), replay (tekrar), coach (koç raporu), heatmap (ısı haritası), progress (gelişim)
+  pubg/                    api (resmî API), replay (tekrar), coach (koç raporu), heatmap (ısı haritası), progress (gelişim), streams (yayıncılar)
   ui/                      widgets (arayüz parçaları), taskman (Görev Yöneticisi sekmesi)
 ```
 

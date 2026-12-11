@@ -14,6 +14,7 @@ import threading
 import time
 import tkinter as tk
 import urllib.request, urllib.parse, urllib.error
+import webbrowser
 from . import config
 from .config import CHANGES, DATA, DEV, GAME, LINKEDIN, REPORT, SEC_CSV, VERSION, px
 from .sensors.presentmon import PresentMon, get_presentmon
@@ -27,6 +28,7 @@ from .pubg.api import MODES, fetch_account, gfx_snapshot, load_hist, save_hist
 from .updater import check_update, download_update, install_update
 from .hwtest import cpu_test, disk_test, find_pubg_dir, load_hwtests, ram_test, save_hwtests
 from .voice import apply_voice, check_voice
+from .pubg.streams import streamer_encounters
 from .pubg.replay import MAP_INFO, MODE_TR, build_hd_tiles, build_replay, match_summary, recent_matches
 from .pubg.coach import PerfLog
 from .ui.taskman import TmCounters, TmGraph, fmt_bits, fmt_bytes, fmt_rate
@@ -184,7 +186,7 @@ class App:
                 ('▦', 'Sistem Bilgisi', self.f_info, C_TEAL, 'İşlemci, ekran kartı, bellek, disk ve ekran'),
                 ('⚡', 'Donanım Testi', self.f_hw, C_PINK, 'İşlemci, RAM ve disk testi · önceki sonuçlarla karşılaştırma'),
                 ('♪', 'Takım Sesi', self.f_vc, C_INDIGO, 'Mikrofon, PUBG ve Discord ses ayarları'),
-                ('▷', 'Maç Tekrarı', self.f_rp, C_BLUE, 'Maçlarını haritada oynat · maç sonu koç raporu'),
+                ('▷', 'Maç Tekrarı', self.f_rp, C_BLUE, 'Maçlarını haritada oynat · indir, arkadaşına gönder · seni yayında gören yayıncılar'),
                 ('◎', 'PUBG Hesap', self.f_acc, '#e879f9', 'API anahtarı, istatistikler ve son maçlar'))
         for icon, name, f, col, sub in TABS:
             row = tk.Frame(nav, bg=C_SIDE, cursor='hand2'); row.pack(fill='x', pady=1, padx=(0, 10))
@@ -1285,6 +1287,7 @@ class App:
         hover(tk.Button(top, text='◎  İniş ve ölüm haritası', command=self.open_heatmap, bg=C_CARD, fg=C_TXT, relief='flat', bd=0,
                         font=(F_UI, 10, 'bold'), padx=14, pady=6, cursor='hand2', activebackground=C_LINE,
                         activeforeground=C_TXT)).pack(side='left', padx=(6, 0))
+        cbtn(top, '📺  Yayıncılar', self.show_streamers, C_PINK, solid=False).pack(side='left', padx=(6, 0))
         self.v_hd = tk.IntVar(value=1 if load_cfg().get('hd_map', True) else 0)
         tk.Checkbutton(top, text='Yüksek çözünürlüklü harita (harita başına bir kez ~100 MB indirir, ~20 MB yer kaplar)',
                        variable=self.v_hd, command=lambda: (lambda c: (c.update(hd_map=bool(self.v_hd.get())), save_cfg(c)))(load_cfg()),
@@ -1362,6 +1365,50 @@ class App:
             self.rp_status(f'{nm}: son {len(ms)} maç (PUBG son 14 günü saklar). Bir maçın yanındaki "Tekrarı aç"a tıkla.', 1, C_OK)
             if not ms:
                 tk.Label(self.rp_list, text='Son 14 günde maç yok.', bg=C_BG, fg=C_SUB, font=(F_UI, 10)).pack(anchor='w', pady=8)
+        self.bg(work, done)
+
+    def show_streamers(self):
+        """Seni yayında deviren / öldüren ya da senin devirdiğin yayıncılar ve Twitch kaydında o an (PUBG Report)."""
+        if self.rp_busy:
+            return
+        c = load_cfg()
+        if not c.get('api'):
+            self.rp_status('Önce PUBG Hesap sekmesinde ücretsiz API anahtarını gir.', 0, C_BAD); return
+        self.rp_busy = True
+        self.rp_status('Yayıncı karşılaşmaları aranıyor (PUBG Report)…', 0.3)
+
+        def work():
+            aid, nm, _ = recent_matches(c['api'], c.get('name', ''), limit=1)
+            return streamer_encounters(aid, nm)
+
+        def done(res, err):
+            self.rp_busy = False
+            if err:
+                self.rp_status(f'Yayıncı karşılaşmaları alınamadı: {err}', 0, C_BAD); return
+            for w in self.rp_list.winfo_children():
+                w.destroy()
+            self.rp_done = False  # sekmeye dönünce maç listesi yeniden gelsin
+            L = self.rp_list
+            if not res:
+                self.rp_status('Kayıtlı yayıncı karşılaşması yok.', 1, C_OK)
+                tk.Label(L, text='Henüz bir yayıncının yayınında görünmemişsin. Yayıncılarla karşılaşmalar maçtan birkaç saat sonra '
+                                 'PUBG Report\'a düşer; sonra tekrar bak.', bg=C_BG, fg=C_SUB, font=(F_UI, 10), anchor='w', justify='left',
+                         wraplength=px(860)).pack(fill='x', pady=8)
+                return
+            self.rp_status(f'📺 {len(res)} yayıncı karşılaşması. "Videoda izle" Twitch kaydını o ana açar '
+                           '(Twitch kayıtları birkaç hafta sonra silinebilir).', 1, C_OK)
+            for e in res:
+                col = C_BAD if e['you_victim'] else C_OK
+                bg = mix(C_CARD, C_PINK, 0.06)
+                f = tk.Frame(L, bg=bg, highlightthickness=1, highlightbackground=mix(C_LINE, C_PINK, 0.3)); f.pack(fill='x', pady=3)
+                tk.Frame(f, bg=col, width=px(4)).pack(side='left', fill='y')
+                tk.Label(f, text='📺', bg=bg, fg=C_PINK, font=(F_UI, 16)).pack(side='left', padx=(10, 4))
+                info = tk.Frame(f, bg=bg); info.pack(side='left', fill='x', expand=True, pady=6)
+                tk.Label(info, text=e['what'], bg=bg, fg=C_TXT, font=(F_UI, 11, 'bold'), anchor='w').pack(fill='x')
+                det = '  ·  '.join(x for x in (e['when'], f"{e['map']} {e['mode']}".strip(), e['weapon'],
+                                              f"{e['dist']} m" if e.get('dist') else '') if x)
+                tk.Label(info, text=det, bg=bg, fg=C_SUB, font=(F_UI, 9), anchor='w').pack(fill='x')
+                cbtn(f, '▶  Videoda izle', lambda u=e['url']: webbrowser.open(u), C_PINK).pack(side='right', padx=10)
         self.bg(work, done)
 
     def rp_row(self, m):
