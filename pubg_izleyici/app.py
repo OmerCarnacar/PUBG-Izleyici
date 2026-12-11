@@ -8,6 +8,7 @@ import psutil
 import re
 import shutil
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -1274,7 +1275,8 @@ class App:
         A = self.f_rp
         self.rp_done, self.rp_busy, self.rp_rows = False, False, []
         tk.Label(A, text='Son maçlarını haritada oynat: herkesin hareketi, mavi bölge, atışlar ve öldürmeler. Resmî PUBG verisiyle, '
-                         'maç bittikten ~1 dakika sonra hazır olur. Tekrar tarayıcıda açılır.',
+                         'maç bittikten ~1 dakika sonra hazır olur. Tekrar tarayıcıda açılır. '
+                         '"İndir" tekrarı tek dosya yapar: arkadaşına gönder, telefonda da izlenir.',
                  bg=C_BG, fg=C_SUB, font=(F_UI, 9), anchor='w', justify='left', wraplength=px(900)).pack(fill='x', padx=12)
         top = tk.Frame(A, bg=C_BG); top.pack(fill='x', padx=12, pady=(8, 4))
         hover(tk.Button(top, text='↻  Son maçları getir', command=self.load_matches, bg='#0369a1', fg=C_TXT, relief='flat', bd=0,
@@ -1382,9 +1384,35 @@ class App:
         b = hover(tk.Button(f, text='▶  Tekrarı aç', bg=C_ACC, fg='#0b0f17', relief='flat', bd=0, font=(F_UI, 10, 'bold'), padx=14,
                             pady=5, cursor='hand2', activebackground='#7dd3fc'), '#7dd3fc')
         b.config(command=lambda: self.open_replay(m, b))
-        b.pack(side='right', padx=10)
+        b.pack(side='right', padx=(6, 10))
+        d = cbtn(f, '⬇  İndir', lambda: self.share_replay(m, d), C_GOLD, solid=False)
+        d.pack(side='right')
         if not m.get('tel'):
             b.config(state='disabled', text='veri yok')
+            d.config(state='disabled')
+
+    def share_replay(self, m, btn):
+        """Tekrarı tek dosya olarak İndirilenler'e kaydeder: telefonda açılır, arkadaşa gönderilebilir (WhatsApp, Telegram, Discord)."""
+        if self.rp_busy:
+            return
+        self.rp_busy = True
+        btn.config(state='disabled')
+
+        def work():
+            out, _img, _hd, _ = build_replay(m, lambda txt, f=None: self.rp_status('⏳ ' + txt, f), share=True)
+            subprocess.Popen(['explorer', '/select,', out])
+            return out
+
+        def done(res, err):
+            self.rp_busy = False
+            btn.config(state='normal')
+            if err:
+                self.rp_status(f'Tekrar indirilemedi: {err}', 0, C_BAD)
+            else:
+                mb = os.path.getsize(res) / 1e6
+                self.rp_status(f'✔ İndirildi: {os.path.basename(res)} ({mb:.1f} MB, İndirilenler). Arkadaşına gönder; '
+                               'telefonda tarayıcıyla (Chrome / Safari) açılır.', 1, C_OK)
+        self.bg(work, done)
 
     def open_replay(self, m, btn):
         if self.rp_busy:

@@ -262,8 +262,61 @@ def build_hd_tiles(img, progress=None):
     return d, maxz
 
 
-def build_replay(m, progress=None):
-    """Telemetriyi indirir, tekrar sayfasını oluşturur, dosya yolunu döner."""
+def downloads_dir():
+    """Windows'un İndirilenler klasörü (taşınmışsa da doğru yer), yoksa kullanıcı klasörü."""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                            r'Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders') as k:
+            d = os.path.expandvars(winreg.QueryValueEx(k, '{374DE290-123F-4565-9164-39C4925E467B}')[0])
+            if os.path.isdir(d):
+                return d
+    except OSError:
+        pass
+    d = os.path.join(os.path.expanduser('~'), 'Downloads')
+    return d if os.path.isdir(d) else os.path.expanduser('~')
+
+
+def share_map(img, progress=None):
+    """Paylaşılan tekrar için tek parça harita (JPEG, sayfanın içine gömülür).
+    Keskin harita döşemeleri varsa 2048 px'lik görüntü, yoksa küçük harita kullanılır."""
+    import base64
+    import io
+    from PIL import Image
+    tiles, maxz = map_tiles(img)
+    if tiles:
+        z = min(maxz, 3); n = 1 << z
+        im = Image.new('RGB', (256 * n, 256 * n), (9, 12, 18))
+        for x in range(n):
+            for y in range(n):
+                try:
+                    with Image.open(os.path.join(tiles, str(z), str(x), f'{y}.jpg')) as t:
+                        im.paste(t.convert('RGB'), (x * 256, y * 256))
+                except OSError:
+                    pass
+    else:
+        with Image.open(map_low(img, progress)) as t:
+            im = t.convert('RGB')
+    buf = io.BytesIO()
+    im.save(buf, 'JPEG', quality=80, optimize=True)
+    return 'data:image/jpeg;base64,' + base64.b64encode(buf.getvalue()).decode()
+
+
+def share_name(m):
+    """Arkadaşa gönderilecek dosyanın adı: PUBG_Tekrar_Erangel_02.12_23-17_#3.html"""
+    mapn = MAP_INFO.get(m['map'], (m['map'],))[0].replace(' ', '_')
+    try:
+        dt = datetime.datetime.fromisoformat(m['date'].rstrip('Z')).replace(tzinfo=datetime.timezone.utc).astimezone()
+        when = dt.strftime('%d.%m_%H-%M')
+    except ValueError:
+        when = m['date'][:10]
+    rk = f"_#{m['rank']}" if m.get('rank') else ''
+    return f'PUBG_Tekrar_{mapn}_{when}{rk}.html'
+
+
+def build_replay(m, progress=None, share=False):
+    """Telemetriyi indirir, tekrar sayfasını oluşturur, dosya yolunu döner.
+    share=True: harita sayfaya gömülür, tek dosya olarak İndirilenler'e yazılır; telefonda açılır, arkadaşa gönderilebilir."""
     pr = progress or (lambda txt, f=None: None)
     os.makedirs(REPLAYS, exist_ok=True)
     pr('Telemetri indiriliyor…', 0)
@@ -278,14 +331,21 @@ def build_replay(m, progress=None):
     del events
     img = MAP_INFO.get(m['map'], ('', 'Erangel_Main', 0))[1]
     pr('Harita hazırlanıyor…', 0.8)
-    low = map_low(img, lambda f: pr('Harita indiriliyor…', 0.8 + 0.15 * f))
-    tiles, maxz = map_tiles(img)
     js = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
-    from pathlib import Path
-    html = (REPLAY_HTML.replace('__DATA__', js)
-            .replace('__TILES__', json.dumps(Path(tiles).as_uri() + '/{z}/{x}/{y}.jpg') if tiles else 'null')
-            .replace('__MAXZ__', str(maxz)).replace('__LOWIMG__', json.dumps(Path(low).as_uri())))
-    out = os.path.join(REPLAYS, f"{m['id']}.html")
+    if share:
+        low = share_map(img, lambda f: pr('Harita indiriliyor…', 0.8 + 0.15 * f))
+        html = (REPLAY_HTML.replace('__DATA__', js).replace('__TILES__', 'null').replace('__MAXZ__', '0')
+                .replace('__LOWIMG__', json.dumps(low)))
+        out = os.path.join(downloads_dir(), share_name(m))
+        tiles = None
+    else:
+        low = map_low(img, lambda f: pr('Harita indiriliyor…', 0.8 + 0.15 * f))
+        tiles, maxz = map_tiles(img)
+        from pathlib import Path
+        html = (REPLAY_HTML.replace('__DATA__', js)
+                .replace('__TILES__', json.dumps(Path(tiles).as_uri() + '/{z}/{x}/{y}.jpg') if tiles else 'null')
+                .replace('__MAXZ__', str(maxz)).replace('__LOWIMG__', json.dumps(Path(low).as_uri())))
+        out = os.path.join(REPLAYS, f"{m['id']}.html")
     with open(out, 'w', encoding='utf-8') as f:
         f.write(html)
     pr('Hazır', 1)
@@ -379,6 +439,21 @@ table.wt th{color:var(--sub);font-weight:600}table.wt td:first-child,table.wt th
 #chart{width:100%;height:120px;background:var(--card2);border:1px solid var(--line);border-radius:8px;cursor:pointer;display:block}
 .legend{color:var(--sub);font-size:11px;margin:4px 2px 0}.legend i{display:inline-block;width:10px;height:3px;margin:0 4px 2px 8px;vertical-align:middle}
 @media (max-width:900px){#app{grid-template-columns:1fr;grid-template-rows:56px 1fr 64px 240px}aside{grid-row:4;border-left:0;border-top:1px solid var(--line)}footer{grid-row:3}}
+/* telefon */
+@media (max-width:700px){
+#app{height:100dvh;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr 54px 40dvh}
+#app>*{min-width:0}#bar{min-width:0}
+header{flex-wrap:wrap;gap:4px 10px;padding:6px 10px}header .logo{font-size:15px}header .t{font-size:13px}
+header .chips{margin-left:0;width:100%;overflow-x:auto;scrollbar-width:none;gap:6px}header .chips::-webkit-scrollbar{display:none}
+.chip{padding:2px 8px;font-size:11px}
+.toggles{left:8px;top:8px;max-width:calc(100% - 60px);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.toggles::-webkit-scrollbar{display:none}
+.toggles label{white-space:nowrap;padding:5px 8px;font-size:11px}
+.mapbtns{right:8px;top:8px}.mapbtns button{width:38px;height:38px}
+footer{gap:8px;padding:0 10px}#play{width:40px;height:40px}#time{min-width:0;font-size:12px}#alive,.hint{display:none}
+#speed{padding:5px 4px}
+.tabs button{padding:10px 0}.pl,.kf{padding-top:8px;padding-bottom:8px}
+.rgrid{grid-template-columns:repeat(3,1fr);gap:4px}.rc{padding:6px 8px}.rc .v{font-size:16px}
+}
 </style>
 </head>
 <body>
