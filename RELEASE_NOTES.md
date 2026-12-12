@@ -1,5 +1,4 @@
-- Yeni: Ayar Kontrolü'nde Windows optimizasyonu: telemetri, gereksiz hizmetler, reklamlar, arka plan uygulamaları, güncelleme paylaşımı, USB/PCIe/ağ kartı güç tasarrufu, hazırda bekletme ve hazır uygulamalar kontrol edilir
-- "Windows optimizasyonu (yönetici)" düğmesi hepsini tek tıkla uygular: önce geri yükleme noktası oluşturur, PUBG'ye Yüksek işlemci önceliği verir; VBS kapatma ayrıca sorulur
-- Sanal ekran kartı (MuMuPlayer vb.) uyarısı: oyunla çakışıp çökmeye yol açabilir
-- Ekran kartı sürücüsü: son 30 günde PUBG sürücüde çöktüyse güncelleme / temiz kurulum önerilir
-- Oyuna dokunulmaz; sadece Windows ayarları değişir
+- Yeni sekme: Başlangıç. Bilgisayar açılırken başlayan bütün programlar (kayıt defteri, başlangıç klasörü, Mağaza uygulamaları, zamanlanmış görevler) tek listede
+- Her program için açılışa etkisi (Yüksek / Orta / Düşük), şu an kullandığı RAM ve ne olduğu; kapatılması önerilen, isteğe bağlı ve dokunulmaması gerekenler (sürücü, güvenlik, fare/kulaklık yazılımı) ayrı gösterilir
+- "Kapat" ve "Aç" ile tek tek, "Önerilenlerin hepsini kapat" ile topluca: program silinmez, Görev Yöneticisi'ndeki gibi sadece açılışta başlaması engellenir ve istenince geri açılır
+- Tüm kullanıcılar için olanlar ve zamanlanmış görevler için tek bir yönetici izni istenir

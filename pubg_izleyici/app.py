@@ -29,6 +29,7 @@ from .updater import check_update, download_update, install_update
 from .hwtest import cpu_test, disk_test, find_pubg_dir, load_hwtests, ram_test, save_hwtests
 from .voice import apply_voice, check_voice
 from .winopt import apply_windows, check_windows
+from .startup import list_startup, set_startup
 from .pubg.streams import deep_scan, load_deep, streamer_encounters
 from .pubg.replay import MAP_INFO, MODE_TR, build_hd_tiles, build_replay, match_summary, recent_matches
 from .pubg.coach import PerfLog
@@ -144,11 +145,12 @@ class App:
         self.f_vc = tk.Frame(main, bg=self.BG)
         self.f_rp = tk.Frame(main, bg=self.BG)
         self.f_tm = tk.Frame(main, bg=self.BG)
+        self.f_st = tk.Frame(main, bg=self.BG)
         self.f_pg, self.pg_in = scroll_area(main)  # Gelişim sekmesi
         self.cur = None
 
         def show(f):
-            for x in (self.f_pg, self.f_live, self.f_set, self.f_info, self.f_an, self.f_acc, self.f_hw, self.f_vc, self.f_rp, self.f_tm):
+            for x in (self.f_pg, self.f_live, self.f_set, self.f_info, self.f_an, self.f_acc, self.f_hw, self.f_vc, self.f_rp, self.f_tm, self.f_st):
                 x.pack_forget()
             f.pack(fill='both', expand=True, pady=(8, 0))
             self.cur = f
@@ -165,6 +167,8 @@ class App:
                     self.banner.set(name, sub, col)
             if f is self.f_set and not self.set_done:
                 self.run_check()
+            if f is self.f_st and not self.st_done:
+                self.st_load()
             if f is self.f_info and not self.info_done:
                 self.run_info()
             if f is self.f_vc and not self.vc_done:
@@ -184,6 +188,7 @@ class App:
                 ('▤', 'Görev Yöneticisi', self.f_tm, C_ACC, 'İşlemci, bellek, disk, ağ ve ekran kartı · Windows sayaçları'),
                 ('◧', 'Analiz', self.f_an, C_VIO, 'Performans testi, takılma kaydı ve kaynak kullanan programlar'),
                 ('◈', 'Ayar Kontrolü', self.f_set, C_ORG, 'PUBG, Windows, fare ve klavye ayarların önerilenlerle karşılaştırılır'),
+                ('⏻', 'Başlangıç', self.f_st, '#facc15', 'Bilgisayar açılırken başlayan programlar · açılışı yavaşlatanları kapat'),
                 ('▦', 'Sistem Bilgisi', self.f_info, C_TEAL, 'İşlemci, ekran kartı, bellek, disk ve ekran'),
                 ('⚡', 'Donanım Testi', self.f_hw, C_PINK, 'İşlemci, RAM ve disk testi · önceki sonuçlarla karşılaştırma'),
                 ('♪', 'Takım Sesi', self.f_vc, C_INDIGO, 'Mikrofon, PUBG ve Discord ses ayarları'),
@@ -212,6 +217,7 @@ class App:
             self.tabs[f] = (row, ind, ic, b, col, name, sub)
         self.set_done = False
         self.info_done = False
+        self.st_done = False
 
         def lbl(size, bold=False, color=None, h=1, parent=None):
             l = tk.Label(parent or self.f_live, text='', bg=self.BG, fg=color or self.FG, anchor='w', justify='left',
@@ -260,6 +266,7 @@ class App:
         self.build_account()
         self.build_hwtest()
         self.build_voice()
+        self.build_startup()
         self.build_replay_tab()
         self.build_tm_tab()
         self.build_progress_tab()
@@ -2142,6 +2149,105 @@ class App:
         t.config(state='disabled')
         if main:
             self.set_done = True
+
+    def build_startup(self):
+        A = self.f_st
+        top = tk.Frame(A, bg=C_BG); top.pack(fill='x', padx=12, pady=(8, 0))
+        tk.Label(top, text='Bilgisayar açılırken kendiliğinden başlayan programlar. Kapatmak programı silmez, sadece açılışta başlamasını '
+                 'engeller; istediğinde "Aç" ile geri alırsın (Görev Yöneticisi\'ndeki Başlangıç ile aynı).',
+                 bg=C_BG, fg=C_SUB, font=(F_UI, 9), anchor='w', justify='left', wraplength=1100).pack(fill='x')
+        bb = tk.Frame(A, bg=C_BG); bb.pack(fill='x', padx=12, pady=(6, 0))
+        cbtn(bb, '✔  Önerilenlerin hepsini kapat', self.st_off_all, C_OK).pack(side='left')
+        cbtn(bb, '↻  Yenile', self.st_load, C_ACC, solid=False).pack(side='left', padx=(6, 0))
+        self.st_state = tk.Label(A, text='', bg=C_BG, fg=C_SUB, font=(F_UI, 10, 'bold'), anchor='w')
+        self.st_state.pack(fill='x', padx=12, pady=(6, 2))
+        outer, self.st_list = scroll_area(A)
+        outer.pack(fill='both', expand=True, padx=12, pady=(0, 10))
+        self.st_items, self.st_busy = [], False
+
+    def st_load(self):
+        if self.st_busy:
+            return
+        self.st_busy = True
+        setl(self.st_state, text='⏳ Başlangıç programları okunuyor…', fg=C_SUB)
+
+        def done(items, err):
+            self.st_busy = False
+            if err:
+                setl(self.st_state, text=f'Okunamadı: {err}', fg=C_BAD); return
+            self.st_done = True
+            self.st_items = items
+            self.st_render()
+        self.bg(list_startup, done)
+
+    def st_render(self):
+        for w in self.st_list.winfo_children():
+            w.destroy()
+        items = self.st_items
+        on = [x for x in items if x['on']]
+        rec = [x for x in on if x['adv'] == 'kapat']
+        ram = sum(x['ram'] for x in rec)
+        setl(self.st_state, text=f"{len(on)} program açılışta başlıyor · {len(rec)} tanesinin kapatılması öneriliyor"
+             + (f' (şu an ~{ram} MB RAM kullanıyorlar)' if ram else '') if rec else
+             f'{len(on)} program açılışta başlıyor · kapatılması önerilen yok, açılış temiz ✔', fg=C_WARN if rec else C_OK)
+        groups = (('Kapatılması önerilen: açılışı yavaşlatıyor, gerekince elle açarsın', C_WARN, [x for x in on if x['adv'] == 'kapat']),
+                  ('İsteğe bağlı', C_ACC, [x for x in on if x['adv'] == 'iste']),
+                  ('Dokunma: sürücü, güvenlik, fare ve kulaklık yazılımları', C_OK, [x for x in on if x['adv'] == 'dokunma']),
+                  ('Kapalı olanlar', C_SUB, [x for x in items if not x['on']]))
+        for title, col, rows in groups:
+            if not rows:
+                continue
+            tk.Label(self.st_list, text=f'{title}  ({len(rows)})', bg=C_BG, fg=col, font=(F_UI, 10, 'bold'), anchor='w').pack(
+                fill='x', pady=(10, 2))
+            for it in rows:
+                self.st_row(it, col)
+
+    def st_row(self, it, col):
+        f = tk.Frame(self.st_list, bg=C_CARD, highlightthickness=1, highlightbackground=C_LINE); f.pack(fill='x', pady=2)
+        tk.Frame(f, bg=col if it['on'] else C_LINE, width=px(4)).pack(side='left', fill='y')
+        info = tk.Frame(f, bg=C_CARD); info.pack(side='left', fill='x', expand=True, padx=10, pady=5)
+        head = tk.Frame(info, bg=C_CARD); head.pack(fill='x')
+        tk.Label(head, text=it['name'], bg=C_CARD, fg=C_TXT if it['on'] else C_SUB, font=(F_UI, 10, 'bold')).pack(side='left')
+        imp = 'Düşük' if it['type'] == 'Otomatik güncelleme' else it['impact']
+        ic = {'Yüksek': C_BAD, 'Orta': C_WARN, 'Düşük': C_OK}[imp]
+        tk.Label(head, text=f' açılışa etkisi: {imp} ', bg=mix(C_CARD, ic, 0.2), fg=ic, font=(F_UI, 8, 'bold')).pack(side='left', padx=8)
+        if it['ram'] and it['on']:
+            tk.Label(head, text=f"şu an {it['ram']} MB RAM", bg=C_CARD, fg=C_SUB, font=(F_UI, 8)).pack(side='left')
+        tk.Label(info, text=f"{it['type']} · {it['why']}", bg=C_CARD, fg=C_SUB, font=(F_UI, 9), anchor='w', justify='left',
+                 wraplength=900).pack(fill='x')
+        tk.Label(info, text=f"{it['scope']}{' · yönetici izni ister' if it['admin'] else ''} · {it['cmd'][:140]}", bg=C_CARD,
+                 fg=mix(C_SUB, C_CARD, 0.35), font=(F_UI, 8), anchor='w').pack(fill='x')
+        if it['on']:
+            cbtn(f, '⏻  Kapat', lambda i=it: self.st_set([(i, False)]), C_BAD if it['adv'] == 'kapat' else C_SUB,
+                 solid=it['adv'] == 'kapat').pack(side='right', padx=10)
+        else:
+            cbtn(f, '↺  Aç', lambda i=it: self.st_set([(i, True)]), C_OK, solid=False).pack(side='right', padx=10)
+
+    def st_off_all(self):
+        rec = [x for x in self.st_items if x['on'] and x['adv'] == 'kapat']
+        if not rec:
+            setl(self.st_state, text='Kapatılması önerilen program yok ✔', fg=C_OK); return
+        from tkinter import messagebox
+        names = '\n'.join('• ' + x['name'] for x in rec)
+        if messagebox.askyesno('Başlangıç', f'Bu {len(rec)} program açılışta başlamayacak (silinmez, istediğinde geri açılır):\n\n{names}'
+                               + ('\n\nBazıları için yönetici izni (UAC) istenecek.' if any(x['admin'] for x in rec) else ''),
+                               parent=self.root):
+            self.st_set([(x, False) for x in rec])
+
+    def st_set(self, changes):
+        if self.st_busy:
+            return
+        self.st_busy = True
+        setl(self.st_state, text='⏳ Uygulanıyor…' + (' Yönetici izni penceresini onayla.' if any(i['admin'] for i, _ in changes) else ''),
+             fg=C_SUB)
+
+        def done(msgs, err):
+            self.st_busy = False
+            self.st_load()
+            if err or msgs:
+                self.root.after(3500, lambda: setl(self.st_state, text=('✔ ' + ' · '.join(msgs[:6]) + (' …' if len(msgs) > 6 else ''))
+                                                   if not err else f'Hata: {err}', fg=C_OK if not err else C_BAD))
+        self.bg(lambda: set_startup(changes), done)
 
     def run_winopt(self):
         from tkinter import messagebox

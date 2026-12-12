@@ -23,12 +23,18 @@ S = 1.0  # ekran ölçeği (96 DPI = 1.0); pencere açılınca hesaplanır
 def px(v):
     return int(round(v * S))
 
-VERSION = '1.15.0'
+VERSION = '1.16.0'
 REPO = 'OmerCarnacar/PUBG-Izleyici'
 DEV = 'Ömer Çarnaçar'
 LINKEDIN = 'https://www.linkedin.com/in/omercarnacar'  # talep, öneri ve hata bildirimleri buradan
 # Her sürümde en üste eklenir; program güncellenince "Yenilikler" penceresinde gösterilir.
 CHANGES = [
+    ('1.16.0', [
+        'Yeni sekme: Başlangıç. Bilgisayar açılırken başlayan bütün programlar (kayıt defteri, başlangıç klasörü, Mağaza uygulamaları, zamanlanmış görevler) tek listede',
+        'Her program için açılışa etkisi (Yüksek / Orta / Düşük), şu an kullandığı RAM ve ne olduğu; kapatılması önerilen, isteğe bağlı ve dokunulmaması gerekenler (sürücü, güvenlik, fare/kulaklık yazılımı) ayrı gösterilir',
+        '"Kapat" ve "Aç" ile tek tek, "Önerilenlerin hepsini kapat" ile topluca: program silinmez, Görev Yöneticisi\'ndeki gibi sadece açılışta başlaması engellenir ve istenince geri açılır',
+        'Tüm kullanıcılar için olanlar ve zamanlanmış görevler için tek bir yönetici izni istenir',
+    ]),
     ('1.15.0', [
         "Yeni: Ayar Kontrolü'nde Windows optimizasyonu: telemetri, gereksiz hizmetler, reklamlar, arka plan uygulamaları, güncelleme paylaşımı, USB/PCIe/ağ kartı güç tasarrufu, hazırda bekletme ve hazır uygulamalar kontrol edilir",
         '"Windows optimizasyonu (yönetici)" düğmesi hepsini tek tıkla uygular: önce geri yükleme noktası oluşturur, PUBG\'ye Yüksek işlemci önceliği verir; VBS kapatma ayrıca sorulur',
