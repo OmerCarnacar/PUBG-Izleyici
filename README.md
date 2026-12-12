@@ -28,6 +28,7 @@ pubg_izleyici/
   hardware.py              donanım bilgisi, ayar kontrolü ve önerilerin uygulanması
   hwtest.py  voice.py      donanım testi · takım sesi ayarları
   updater.py  winutil.py   otomatik güncelleme · kayıt defteri / INI yardımcıları
+  winopt.py                Windows optimizasyonu (kontrol + yönetici izniyle uygulama)
   sensors/                 presentmon, pdh (Windows sayaçları), nativegpu (ADL/NVML), sharedmem, net, procs
   pubg/                    api (resmî API), replay (tekrar), coach (koç raporu), heatmap (ısı haritası), progress (gelişim), streams (yayıncılar)
   ui/                      widgets (arayüz parçaları), taskman (Görev Yöneticisi sekmesi)

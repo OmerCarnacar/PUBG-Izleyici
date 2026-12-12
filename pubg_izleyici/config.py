@@ -23,12 +23,19 @@ S = 1.0  # ekran ölçeği (96 DPI = 1.0); pencere açılınca hesaplanır
 def px(v):
     return int(round(v * S))
 
-VERSION = '1.14.0'
+VERSION = '1.15.0'
 REPO = 'OmerCarnacar/PUBG-Izleyici'
 DEV = 'Ömer Çarnaçar'
 LINKEDIN = 'https://www.linkedin.com/in/omercarnacar'  # talep, öneri ve hata bildirimleri buradan
 # Her sürümde en üste eklenir; program güncellenince "Yenilikler" penceresinde gösterilir.
 CHANGES = [
+    ('1.15.0', [
+        "Yeni: Ayar Kontrolü'nde Windows optimizasyonu: telemetri, gereksiz hizmetler, reklamlar, arka plan uygulamaları, güncelleme paylaşımı, USB/PCIe/ağ kartı güç tasarrufu, hazırda bekletme ve hazır uygulamalar kontrol edilir",
+        '"Windows optimizasyonu (yönetici)" düğmesi hepsini tek tıkla uygular: önce geri yükleme noktası oluşturur, PUBG\'ye Yüksek işlemci önceliği verir; VBS kapatma ayrıca sorulur',
+        'Sanal ekran kartı (MuMuPlayer vb.) uyarısı: oyunla çakışıp çökmeye yol açabilir',
+        'Ekran kartı sürücüsü: son 30 günde PUBG sürücüde çöktüyse güncelleme / temiz kurulum önerilir',
+        'Oyuna dokunulmaz; sadece Windows ayarları değişir',
+    ]),
     ('1.14.0', [
         'Yeni: derin yayıncı taraması — "Yayıncılar" artık son maçlarının hepsinde yayında olan yayıncıları da bulur, sadece seninle çatışanları değil',
         'Her yayıncı için sana en yakın geldiği mesafe ve an: yanındaydı / yakınındaydı, görünmüş olabilirsin / uzaktaydı; Twitch kaydı tam o ana açılır',

@@ -1,5 +1,5 @@
-- Yeni: derin yayıncı taraması — "Yayıncılar" artık son maçlarının hepsinde yayında olan yayıncıları da bulur, sadece seninle çatışanları değil
-- Her yayıncı için sana en yakın geldiği mesafe ve an: yanındaydı / yakınındaydı, görünmüş olabilirsin / uzaktaydı; Twitch kaydı tam o ana açılır
-- Mesafe sadece ikiniz de yere indikten sonra ölçülür (uçak sayılmaz); maçta yakınından geçen oyuncuların PUBG Report kayıtlarından bulunur
-- Taranan maçlar kaydedilir: ilk tarama birkaç dakika sürer, sonra sadece yeni maçlar taranır; sonuçlar maç listesinde ilgili maçın altında da görünür
-- Tarama düşük öncelikte çalışır, oyunu yavaşlatmaz
+- Yeni: Ayar Kontrolü'nde Windows optimizasyonu: telemetri, gereksiz hizmetler, reklamlar, arka plan uygulamaları, güncelleme paylaşımı, USB/PCIe/ağ kartı güç tasarrufu, hazırda bekletme ve hazır uygulamalar kontrol edilir
+- "Windows optimizasyonu (yönetici)" düğmesi hepsini tek tıkla uygular: önce geri yükleme noktası oluşturur, PUBG'ye Yüksek işlemci önceliği verir; VBS kapatma ayrıca sorulur
+- Sanal ekran kartı (MuMuPlayer vb.) uyarısı: oyunla çakışıp çökmeye yol açabilir
+- Ekran kartı sürücüsü: son 30 günde PUBG sürücüde çöktüyse güncelleme / temiz kurulum önerilir
+- Oyuna dokunulmaz; sadece Windows ayarları değişir

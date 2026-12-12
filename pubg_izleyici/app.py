@@ -28,6 +28,7 @@ from .pubg.api import MODES, fetch_account, gfx_snapshot, load_hist, save_hist
 from .updater import check_update, download_update, install_update
 from .hwtest import cpu_test, disk_test, find_pubg_dir, load_hwtests, ram_test, save_hwtests
 from .voice import apply_voice, check_voice
+from .winopt import apply_windows, check_windows
 from .pubg.streams import deep_scan, load_deep, streamer_encounters
 from .pubg.replay import MAP_INFO, MODE_TR, build_hd_tiles, build_replay, match_summary, recent_matches
 from .pubg.coach import PerfLog
@@ -248,6 +249,7 @@ class App:
         bb = tk.Frame(self.f_set, bg=self.BG); bb.pack(fill='x', padx=12, pady=(0, 8))
         btn(bb, '↻  Tekrar kontrol et', self.run_check).pack(side='left')
         btn(bb, '✔  Önerilenleri uygula (yedek alır)', self.run_apply, '#047857').pack(side='right')
+        btn(bb, '🛡  Windows optimizasyonu (yönetici)', self.run_winopt, '#1d4ed8').pack(side='right', padx=(0, 8))
         # Sistem bilgisi sekmesi
         self.itxt = textbox(self.f_info)
         ib = tk.Frame(self.f_info, bg=self.BG); ib.pack(fill='x', padx=12, pady=(0, 8))
@@ -2108,7 +2110,7 @@ class App:
         def work():
             if not HW:
                 load_hw()
-            return [('GRAFİK VE SİSTEM', check_settings()), ('FARE VE KLAVYE', check_input(dpi))]
+            return [('GRAFİK VE SİSTEM', check_settings()), ('WINDOWS OPTİMİZASYONU', check_windows()), ('FARE VE KLAVYE', check_input(dpi))]
 
         def done(groups, err):
             self.check_busy = False
@@ -2140,6 +2142,35 @@ class App:
         t.config(state='disabled')
         if main:
             self.set_done = True
+
+    def run_winopt(self):
+        from tkinter import messagebox
+        if not messagebox.askyesno('Windows optimizasyonu', 'Şunlar yapılacak (önce geri yükleme noktası oluşturulur):\n\n'
+                                   '• Telemetri ve gereksiz hizmetler (harita, faks, konum, demo…) kapatılır\n'
+                                   '• Reklam kimliği ve Başlat önerileri kapatılır\n'
+                                   '• Mağaza uygulamaları arka planda çalışmaz, güncelleme paylaşımı kapanır\n'
+                                   '• PUBG işlemci önceliği Yüksek olur\n'
+                                   '• USB askıya alma, PCIe ve ağ kartı güç tasarrufu kapanır\n'
+                                   '• Hazırda bekletme kapanır (C:\'de yer açılır)\n'
+                                   '• Haberler, Hava Durumu, Solitaire, Clipchamp gibi hazır uygulamalar kaldırılır\n\n'
+                                   'Oyuna dokunulmaz. Yönetici izni (UAC) istenecek. Devam edilsin mi?', parent=self.root):
+            return
+        vbs = str(HW.get('vbs')) == '2' and messagebox.askyesno(
+            'Bellek bütünlüğü (VBS)', 'VBS açık. Kapatmak oyunda %3-8 FPS kazandırır ama güvenliği bir miktar azaltır; '
+            'sanal makine ya da bazı emülatörler buna ihtiyaç duyabilir.\n\nVBS de kapatılsın mı?', parent=self.root)
+        self._fill(self.txt, [('Windows ayarları uygulanıyor, yönetici izni penceresini onayla...\n', 'dim')])
+
+        def done(msgs, err):
+            if err:
+                self._fill(self.txt, [(f'Uygulanamadı: {err}\n', 'bad')]); return
+
+            def show():
+                t = self.txt
+                t.config(state='normal')
+                t.insert('1.0', 'WINDOWS:\n' + '\n'.join('• ' + m for m in msgs) + '\n\n', 'info')
+                t.config(state='disabled')
+            self.run_check(then=show)
+        self.bg(lambda: apply_windows(vbs), done)
 
     def run_apply(self):
         self._fill(self.txt, [('Ayarlar uygulanıyor...\n', 'dim')])

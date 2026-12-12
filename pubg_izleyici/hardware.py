@@ -228,7 +228,8 @@ def check_settings():
         if len(rams) == 1:
             out.append(('warn', 'RAM kanal', 'Tek modül', 'Çift modül', 'Tek modül tek kanal çalışır, FPS belirgin düşer.'))
     if str(HW.get('vbs')) == '2':
-        out.append(('info', 'VBS (sanallaştırma tabanlı güvenlik)', 'Açık', 'Bilgi',
+        off = reg(winreg.HKEY_LOCAL_MACHINE, r'SYSTEM\CurrentControlSet\Control\DeviceGuard', 'EnableVirtualizationBasedSecurity') == 0
+        out.append(('info', 'VBS (sanallaştırma tabanlı güvenlik)', 'Açık (kapatıldı, yeniden başlatınca kapanır)' if off else 'Açık', 'Bilgi',
                     "FPS'yi %5'e kadar düşürebilir. Bazı programlar (sanal makine, uzaktan erişim) buna ihtiyaç duyar."))
     for dsp in HW.get('disp') or []:
         if dsp['max'] and dsp['hz'] < dsp['max']:
