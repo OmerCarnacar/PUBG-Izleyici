@@ -413,96 +413,131 @@ def apply_recommended():
     return with_backup(_apply_recommended)
 
 
-def _apply_recommended():
-    """PUBG kapalıyken PUBG ayarlarını ve güvenli Windows ayarlarını önerilenlere çeker. Yedek alır."""
+def _texture_range(vram_gb):
+    """VRAM'e göre doku kalitesi (öneri, en az, en çok)."""
+    return (3, 3, 4) if vram_gb >= 12 else ((2, 2, 3) if vram_gb >= 8 else (1, 0, 1))
+
+
+def _gfx_changes(d, vram_gb):
+    """Grafik kalitesi ayarlarından aralık dışında kalanlar: [(anahtar, öneri, mesaj)]."""
+    out = []
+    for key, reco, name, lo, hi, _ in GFX:
+        v = num(d.get(key))
+        if v is None:
+            continue
+        if key == 'sg.TextureQuality' and vram_gb:
+            reco, lo, hi = _texture_range(vram_gb)
+        if not lo <= v <= hi:
+            out.append((key, reco, f'{name}: {QL.get(int(v))} → {QL.get(reco)}'))
+    return out
+
+
+def recommended_ini(txt, d, vram_gb, cap):
+    """PUBG ayar dosyasının önerilen hali. Dosyaya dokunmaz: (yeni metin, yapılanlar) döndürür.
+    txt: dosyanın metni, d: okunmuş anahtar/değerler, cap: oyun içi FPS sınırı."""
     msgs = []
-    if any((p.info['name'] or '').lower() == GAME.lower() for p in psutil.process_iter(['name'])):
-        return ["PUBG açık. Önce oyunu kapat, yoksa oyun kapanırken ayarları eski haline yazar."]
-    if os.path.exists(INI):
-        with open(INI, encoding='utf-8', newline='') as f:
-            txt = orig = f.read()
-        d = read_ini() or {}
 
-        def setk(k, v):
-            nonlocal txt
-            txt = re.sub(rf'(?m)^{re.escape(k)}=[^\r\n]*', f'{k}={v}', txt)
+    def setk(k, v):
+        nonlocal txt
+        txt = re.sub(rf'(?m)^{re.escape(k)}=[^\r\n]*', f'{k}={v}', txt)
 
-        vt = max([g['vram'] for g in HW.get('gpus') or []] or [0]) / 1024
-        for key, reco, name, lo, hi, _ in GFX:
-            v = num(d.get(key))
-            if v is None:
-                continue
-            if key == 'sg.TextureQuality' and vt:
-                reco, lo, hi = (3, 3, 4) if vt >= 12 else ((2, 2, 3) if vt >= 8 else (1, 0, 1))
-            good = lo <= v <= hi
-            if not good:
-                setk(key, reco)
-                msgs.append(f'{name}: {QL.get(int(v))} → {QL.get(reco)}')
-        if num(d.get('sg.ResolutionQuality'), 100) != 100:
-            setk('sg.ResolutionQuality', '100.000000'); msgs.append('Render Ölçeği → 100')
-        if d.get('GraphicsAPI', '').upper() == 'DX12':
-            txt = re.sub(r'(?m)^GraphicsAPI=DX12\r?\n', '', txt); msgs.append('DirectX 12 → DirectX 11')
-        for k in ('FullscreenMode', 'PreferredFullscreenMode', 'LastConfirmedFullscreenMode'):
-            if d.get(k, '0') != '0':
-                setk(k, '0')
-        if d.get('FullscreenMode', '0') != '0':
-            msgs.append('Ekran modu → Tam ekran')
-        fov = num(d.get('FpsCameraFov'), 0)
-        if fov and fov < 100:
-            setk('FpsCameraFov', '103.000000'); msgs.append(f'FPP görüş açısı (FOV): {fov:.0f} → 103')
-        cap = LIM['cap']
-        # PUBG'nin tanıdığı değer "Customizable". Eski sürümler "Custom" yazıyordu; oyun bunu tanımayıp
-        # sınırsıza dönüyordu, yani FPS sınırı hiç uygulanmıyordu.
-        if d.get('InGameFrameRateLimitType') != 'Customizable' or abs(num(d.get('InGameCustomFrameRateLimit'), 0) - cap) > 0.5:
-            setk('InGameFrameRateLimitType', 'Customizable')
-            setk('InGameCustomFrameRateLimit', f'{cap:.6f}')
-            setk('FrameRateLimit', f'{cap:.6f}')
-            msgs.append(f'Oyun içi FPS sınırı → Özel {cap}')
-        if d.get('LobbyFrameRateLimitType', 'Fixed_60') not in ('Fixed_30', 'Fixed_60'):
-            setk('LobbyFrameRateLimitType', 'Fixed_60'); msgs.append('Lobi FPS sınırı → 60')
-        if num(d.get('EffectSoundVolume'), 100) < 99.5:
-            setk('EffectSoundVolume', '100.000000')
-            msgs.append(f"Efekt sesi: %{num(d.get('EffectSoundVolume'), 0):.0f} → %100")
-        for k, v, nm in (('bUseVSync', 'False', 'V-Sync → Kapalı'), ('bMotionBlur', 'False', 'Hareket bulanıklığı → Kapalı'),
-                         ('bSharpen', 'True', 'Keskinleştirme → Açık'), ('bPreloadingMap', 'True', 'Haritayı önceden yükle → Açık')):
-            if k in d and d[k] != v:
-                setk(k, v); msgs.append(nm)
-        if txt != orig:  # değişiklik yoksa dosyaya dokunma, yedek de alma (her açılışta yedek birikmesin)
-            bak = INI + f'.izleyici_yedek_{datetime.datetime.now():%Y%m%d_%H%M%S}'
-            shutil.copy2(INI, bak)
-            with atomic_text(INI) as f:
-                f.write(txt)
-            msgs.append(f'PUBG yedeği: {os.path.basename(bak)}')
-            for old in sorted(glob.glob(INI + '.izleyici_yedek_*'))[:-5]:  # son 5 yedek kalsın
-                try:
-                    os.remove(old)
-                except OSError:
-                    pass
+    for key, reco, msg in _gfx_changes(d, vram_gb):
+        setk(key, reco); msgs.append(msg)
+    if num(d.get('sg.ResolutionQuality'), 100) != 100:
+        setk('sg.ResolutionQuality', '100.000000'); msgs.append('Render Ölçeği → 100')
+    if d.get('GraphicsAPI', '').upper() == 'DX12':
+        txt = re.sub(r'(?m)^GraphicsAPI=DX12\r?\n', '', txt); msgs.append('DirectX 12 → DirectX 11')
+    for k in ('FullscreenMode', 'PreferredFullscreenMode', 'LastConfirmedFullscreenMode'):
+        if d.get(k, '0') != '0':
+            setk(k, '0')
+    if d.get('FullscreenMode', '0') != '0':
+        msgs.append('Ekran modu → Tam ekran')
+    fov = num(d.get('FpsCameraFov'), 0)
+    if fov and fov < 100:
+        setk('FpsCameraFov', '103.000000'); msgs.append(f'FPP görüş açısı (FOV): {fov:.0f} → 103')
+    # PUBG'nin tanıdığı değer "Customizable". Eski sürümler "Custom" yazıyordu; oyun bunu tanımayıp
+    # sınırsıza dönüyordu, yani FPS sınırı hiç uygulanmıyordu.
+    if d.get('InGameFrameRateLimitType') != 'Customizable' or abs(num(d.get('InGameCustomFrameRateLimit'), 0) - cap) > 0.5:
+        setk('InGameFrameRateLimitType', 'Customizable')
+        setk('InGameCustomFrameRateLimit', f'{cap:.6f}')
+        setk('FrameRateLimit', f'{cap:.6f}')
+        msgs.append(f'Oyun içi FPS sınırı → Özel {cap}')
+    if d.get('LobbyFrameRateLimitType', 'Fixed_60') not in ('Fixed_30', 'Fixed_60'):
+        setk('LobbyFrameRateLimitType', 'Fixed_60'); msgs.append('Lobi FPS sınırı → 60')
+    if num(d.get('EffectSoundVolume'), 100) < 99.5:
+        setk('EffectSoundVolume', '100.000000')
+        msgs.append(f"Efekt sesi: %{num(d.get('EffectSoundVolume'), 0):.0f} → %100")
+    for k, v, nm in (('bUseVSync', 'False', 'V-Sync → Kapalı'), ('bMotionBlur', 'False', 'Hareket bulanıklığı → Kapalı'),
+                     ('bSharpen', 'True', 'Keskinleştirme → Açık'), ('bPreloadingMap', 'True', 'Haritayı önceden yükle → Açık')):
+        if k in d and d[k] != v:
+            setk(k, v); msgs.append(nm)
+    return txt, msgs
 
-    def setreg(root, path, name, val):
-        with winreg.CreateKeyEx(root, path, 0, winreg.KEY_SET_VALUE) as k:
-            winreg.SetValueEx(k, name, 0, winreg.REG_DWORD, val)
 
+def _write_ini(txt):
+    """Ayar dosyasını yedekleyip yazar; son 5 yedek kalır. Yedeğin adını döndürür."""
+    bak = INI + f'.izleyici_yedek_{datetime.datetime.now():%Y%m%d_%H%M%S}'
+    shutil.copy2(INI, bak)
+    with atomic_text(INI) as f:
+        f.write(txt)
+    for old in sorted(glob.glob(INI + '.izleyici_yedek_*'))[:-5]:
+        try:
+            os.remove(old)
+        except OSError:
+            pass
+    return os.path.basename(bak)
+
+
+def _apply_pubg_ini():
+    if not os.path.exists(INI):
+        return []
+    with open(INI, encoding='utf-8', newline='') as f:
+        orig = f.read()
+    vram_gb = max([g['vram'] for g in HW.get('gpus') or []] or [0]) / 1024
+    txt, msgs = recommended_ini(orig, read_ini() or {}, vram_gb, LIM['cap'])
+    if txt != orig:  # değişiklik yoksa dosyaya dokunma, yedek de alma (her açılışta yedek birikmesin)
+        msgs.append(f'PUBG yedeği: {_write_ini(txt)}')
+    return msgs
+
+
+def _setreg(root, path, name, val):
+    with winreg.CreateKeyEx(root, path, 0, winreg.KEY_SET_VALUE) as k:
+        winreg.SetValueEx(k, name, 0, winreg.REG_DWORD, val)
+
+
+def _apply_windows_gaming():
+    msgs = []
+    HKCU, HKLM = winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE
     try:
-        if reg(winreg.HKEY_CURRENT_USER, r'Software\Microsoft\GameBar', 'AutoGameModeEnabled') == 0:
-            setreg(winreg.HKEY_CURRENT_USER, r'Software\Microsoft\GameBar', 'AutoGameModeEnabled', 1); msgs.append('Oyun Modu → Açık')
-        if reg(winreg.HKEY_CURRENT_USER, r'System\GameConfigStore', 'GameDVR_Enabled') != 0:
-            setreg(winreg.HKEY_CURRENT_USER, r'System\GameConfigStore', 'GameDVR_Enabled', 0)
-            setreg(winreg.HKEY_CURRENT_USER, r'Software\Microsoft\Windows\CurrentVersion\GameDVR', 'AppCaptureEnabled', 0)
+        if reg(HKCU, r'Software\Microsoft\GameBar', 'AutoGameModeEnabled') == 0:
+            _setreg(HKCU, r'Software\Microsoft\GameBar', 'AutoGameModeEnabled', 1); msgs.append('Oyun Modu → Açık')
+        if reg(HKCU, r'System\GameConfigStore', 'GameDVR_Enabled') != 0:
+            _setreg(HKCU, r'System\GameConfigStore', 'GameDVR_Enabled', 0)
+            _setreg(HKCU, r'Software\Microsoft\Windows\CurrentVersion\GameDVR', 'AppCaptureEnabled', 0)
             msgs.append('Xbox arka plan kaydı → Kapalı')
-        if reg(winreg.HKEY_LOCAL_MACHINE, r'SYSTEM\CurrentControlSet\Control\GraphicsDrivers', 'HwSchMode') != 2:
-            setreg(winreg.HKEY_LOCAL_MACHINE, r'SYSTEM\CurrentControlSet\Control\GraphicsDrivers', 'HwSchMode', 2)
+        if reg(HKLM, r'SYSTEM\CurrentControlSet\Control\GraphicsDrivers', 'HwSchMode') != 2:
+            _setreg(HKLM, r'SYSTEM\CurrentControlSet\Control\GraphicsDrivers', 'HwSchMode', 2)
             msgs.append('GPU zamanlama → Açık (yeniden başlatınca etkinleşir)')
     except OSError as e:
         msgs.append(f'Windows ayarı yazılamadı: {e}')
+    return msgs
+
+
+def _apply_power_plan():
     plan = powercfg('/getactivescheme').lower()
-    if plan and not any(x in plan for x in ('nihai', 'ultimate', 'yüksek', 'high')):
-        powercfg('/setactive', 'SCHEME_MIN')
-        if '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c' in powercfg('/getactivescheme').lower():
-            msgs.append('Güç planı → Yüksek performans')
-        else:
-            msgs.append('Güç planı değiştirilemedi')
-    msgs += apply_input()
+    if not plan or any(x in plan for x in ('nihai', 'ultimate', 'yüksek', 'high')):
+        return []
+    powercfg('/setactive', 'SCHEME_MIN')
+    if '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c' in powercfg('/getactivescheme').lower():
+        return ['Güç planı → Yüksek performans']
+    return ['Güç planı değiştirilemedi']
+
+
+def _apply_recommended():
+    """PUBG kapalıyken PUBG ayarlarını ve güvenli Windows ayarlarını önerilenlere çeker. Yedek alır."""
+    if any((p.info['name'] or '').lower() == GAME.lower() for p in psutil.process_iter(['name'])):
+        return ["PUBG açık. Önce oyunu kapat, yoksa oyun kapanırken ayarları eski haline yazar."]
+    msgs = _apply_pubg_ini() + _apply_windows_gaming() + _apply_power_plan() + apply_input()
     if not msgs:
         msgs.insert(0, 'Değiştirilecek bir şey yoktu, ayarlar zaten önerilen değerlerde.')
     msgs.append(f"Elle yapılacaklar: oyuna girince FPS sınırının Özel {LIM['cap']} olduğunu kontrol et. Oyun içi fare hassasiyeti ve tuş atamaları korundu.")

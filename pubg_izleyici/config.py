@@ -23,12 +23,18 @@ S = 1.0  # ekran ölçeği (96 DPI = 1.0); pencere açılınca hesaplanır
 def px(v):
     return int(round(v * S))
 
-VERSION = '1.19.0'
+VERSION = '1.20.0'
 REPO = 'OmerCarnacar/PUBG-Izleyici'
 DEV = 'Ömer Çarnaçar'
 LINKEDIN = 'https://www.linkedin.com/in/omercarnacar'  # talep, öneri ve hata bildirimleri buradan
 # Her sürümde en üste eklenir; program güncellenince "Yenilikler" penceresinde gösterilir.
 CHANGES = [
+    ('1.20.0', [
+        'Kararlılık: canlı ölçüm döngüsü, maç sonu koç raporu ve önerilen ayarları uygulama küçük, ayrı parçalara bölündü; davranış aynı kaldı',
+        'Gerçek maçlarla ve PUBG ayar dosyasının kopyalarıyla eski ve yeni sonuçların birebir aynı olduğu doğrulandı',
+        '23 yeni test: Windows optimizasyonu, Başlangıç programları, yayıncı taraması, canlı teşhis ve önerilen ayarlar (toplam 55 test)',
+        'Küçük düzeltme: sensör bazı ekran kartı değerlerini vermediğinde ölçüm döngüsü artık hata vermiyor',
+    ]),
     ('1.19.0', [
         'Gelişim sekmesinde son 7 günü önceki 7 günle karşılaştır, silah ve harita performansını incele.',
         'Maç Tekrarı koç raporunda iniş, çatışma, devirme ve ölüm anlarını seçerek FPS ve ağ ölçümlerini gör.',

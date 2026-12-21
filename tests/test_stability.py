@@ -121,11 +121,8 @@ class Stability(unittest.TestCase):
         window.bg.assert_not_called()
 
     def test_pending_scheduled_on_exit(self):
-        window = Mock(prev_game=True, pending_update=True, last_sample=0, last_usage=0)
-        window.game_running.return_value = False
-        window.all_ft.extend.side_effect = StopIteration
-        with self.assertRaises(StopIteration):
-            app.App.update(window)
+        window = Mock(prev_game=True, pending_update=True)
+        app.App._lifecycle(window, False)
         window.root.after.assert_any_call(12000, window.apply_update)
         self.assertFalse(window.pending_update)
 
