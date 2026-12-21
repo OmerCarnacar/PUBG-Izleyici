@@ -40,14 +40,16 @@ def sys_procs():
 
 
 class ProcMon:
-    def __init__(self):
+    def __init__(self, jobs):
+        self.stop = jobs.stop
+        self.interval = 2
         self.lock, self.top, self.cache = threading.Lock(), [], {}
-        threading.Thread(target=self._run, daemon=True).start()
+        jobs.service('süreçler', self._run)
 
     def _run(self):
         ncpu = psutil.cpu_count() or 1
         prev, prev_t = {}, time.time()
-        while True:
+        while not self.stop.is_set():
             now = time.time()
             dt = max(0.5, now - prev_t)
             try:
@@ -61,7 +63,7 @@ class ProcMon:
                 rows.sort(reverse=True)
                 with self.lock:
                     self.top = rows[:12]
-                time.sleep(2)
+                self.stop.wait(self.interval)
                 continue
             # yedek yol: psutil (32 bit ya da çağrı başarısızsa)
             cur, rows = {}, []
@@ -81,7 +83,7 @@ class ProcMon:
             rows.sort(reverse=True)
             with self.lock:
                 self.top = rows[:12]
-            time.sleep(2)
+            self.stop.wait(self.interval)
 
     def get(self):
         with self.lock:

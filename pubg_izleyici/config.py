@@ -23,12 +23,19 @@ S = 1.0  # ekran ölçeği (96 DPI = 1.0); pencere açılınca hesaplanır
 def px(v):
     return int(round(v * S))
 
-VERSION = '1.17.0'
+VERSION = '1.18.0'
 REPO = 'OmerCarnacar/PUBG-Izleyici'
 DEV = 'Ömer Çarnaçar'
 LINKEDIN = 'https://www.linkedin.com/in/omercarnacar'  # talep, öneri ve hata bildirimleri buradan
 # Her sürümde en üste eklenir; program güncellenince "Yenilikler" penceresinde gösterilir.
 CHANGES = [
+    ('1.18.0', [
+        'Analiz sekmesinde İzleyici ana işleminin CPU ve RAM kullanımı görünür.',
+        'Canlı kare süreleri tek seferde sıralanır. Uzun oturumlarda rapor için yalnızca sayaçlar ve en yüksek değerler tutulur.',
+        'Oyun ve test kapalıyken küçültülen pencerede sensörler daha seyrek okunur. Oyun sırasında saniyelik ölçüm sürer.',
+        'Oturum ve test geçmişi SQLite’a aktarılır. Eski geçmiş dosyası korunur.',
+        'Arka plan işleri ortak bir kuyruktan yönetilir. Kapalı sekmelerde gereksiz çizimler azaltıldı.',
+    ]),
     ('1.17.0', [
         'Kararlılık ve güvenlik: indirme hatalarında yeniden deneme, zorunlu SHA-256 ve oyun kapanınca kurulum.',
         'API anahtarı Windows kullanıcı hesabıyla korunur. Ayarlar ve geçmiş kesintilere karşı güvenli yazılır.',

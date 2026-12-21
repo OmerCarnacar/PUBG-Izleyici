@@ -8,7 +8,9 @@ import threading
 import time
 
 class NetMon:
-    def __init__(self, host='1.1.1.1'):
+    def __init__(self, jobs, host='1.1.1.1'):
+        self.stop = jobs.stop
+        self.interval = 1
         self.host, self.lock = host, threading.Lock()
         self.samples = collections.deque(maxlen=30)  # ms ya da None (kayıp)
         self.rate = (0.0, 0.0)  # indirme, yükleme (Mbit/s)
@@ -21,7 +23,7 @@ class NetMon:
                                               ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_uint32]
             self.h = self.iph.IcmpCreateFile()
             self.addr = struct.unpack('<I', socket.inet_aton(host))[0]
-            threading.Thread(target=self._run, daemon=True).start()
+            jobs.service('ağ', self._run)
         except Exception:
             self.h = None
 
@@ -34,7 +36,13 @@ class NetMon:
         return None
 
     def _run(self):
-        while True:
+        try:
+            self._sample()
+        finally:
+            self.iph.IcmpCloseHandle(ctypes.c_void_p(self.h))
+
+    def _sample(self):
+        while not self.stop.is_set():
             t0 = time.time()
             try:
                 v = self._ping()
@@ -52,7 +60,7 @@ class NetMon:
             with self.lock:
                 self.samples.append(v)
                 self.rate = (down, up)
-            time.sleep(max(0.05, 1 - (time.time() - t0)))
+            self.stop.wait(max(0.05, self.interval - (time.time() - t0)))
 
     def stats(self):
         with self.lock:

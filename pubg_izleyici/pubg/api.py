@@ -1,16 +1,14 @@
 # PUBG resmi API (hesap istatistikleri)
-import logging
 import json
-from ..storage import write_json
-import os
 import re
-import urllib.request, urllib.parse, urllib.error
-from ..config import DATA
-from ..winutil import INI, read_ini
+import urllib.error
+import urllib.parse
+import urllib.request
+
 from ..hardware import num
+from ..winutil import INI, read_ini
 
 PUBG_API = 'https://api.pubg.com/shards/steam'
-HIST = os.path.join(DATA, 'gecmis.json')
 MAPS = {'Baltic_Main': 'Erangel', 'Erangel_Main': 'Erangel', 'Desert_Main': 'Miramar', 'Savage_Main': 'Sanhok',
         'DihorOtok_Main': 'Vikendi', 'Summerland_Main': 'Karakin', 'Tiger_Main': 'Taego', 'Kiki_Main': 'Deston',
         'Chimera_Main': 'Paramo', 'Heaven_Main': 'Haven', 'Neon_Main': 'Rondo', 'Range_Main': 'Camp Jackal'}
@@ -65,21 +63,6 @@ def fetch_account(key, name=''):
                             'kills': me.get('kills', 0), 'dmg': me.get('damageDealt', 0), 'hs': me.get('headshotKills', 0),
                             'time': me.get('timeSurvived', 0), 'type': a.get('matchType', '')})
     return {'name': nm, 'id': aid, 'season': cur, 'life': life, 'seas': seas, 'ranked': ranked, 'matches': matches}
-
-
-def load_hist():
-    try:
-        with open(HIST, encoding='utf-8') as f:
-            return json.load(f)
-    except Exception:
-        return []
-
-
-def save_hist(h):
-    try:
-        write_json(HIST, h[-200:])
-    except OSError:
-        logging.exception("Geçmiş kaydedilemedi")
 
 
 def gfx_snapshot():

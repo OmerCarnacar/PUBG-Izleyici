@@ -66,11 +66,12 @@ class Stability(unittest.TestCase):
 
     def test_retry(self):
         window = Mock(upd_info=None)
+        window.jobs.stop.wait.side_effect = [False, True]
         with patch.object(app, 'check_update', return_value=self.info), patch.object(app, 'download_update', side_effect=[OSError(), 'ok']) as get, \
-                patch('time.sleep', side_effect=[None, StopIteration]), self.assertLogs(level='ERROR'), self.assertRaises(StopIteration):
+                self.assertLogs(level='ERROR'):
             app.App.update_loop(window)
         self.assertEqual(get.call_count, 2)
-        window.root.after.assert_called_with(0, window.update_ready, self.info, 'ok')
+        window.jobs.post.assert_called_with(window.update_ready, self.info, 'ok')
 
     def test_pending(self):
         window = Mock()
@@ -120,7 +121,7 @@ class Stability(unittest.TestCase):
         window.bg.assert_not_called()
 
     def test_pending_scheduled_on_exit(self):
-        window = Mock(prev_game=True, pending_update=True)
+        window = Mock(prev_game=True, pending_update=True, last_sample=0, last_usage=0)
         window.game_running.return_value = False
         window.all_ft.extend.side_effect = StopIteration
         with self.assertRaises(StopIteration):

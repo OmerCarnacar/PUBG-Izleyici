@@ -91,7 +91,11 @@ class PresentMon:
     def fast_fps(self, window=0.5):
         now = time.time()
         with self.lock:
-            v = [x for t, x in self.recent if now - t <= window]
+            v = []
+            for t, x in reversed(self.recent):
+                if now - t > window:
+                    break
+                v.append(x)
         return len(v) / (sum(v) / 1000) if len(v) >= 3 and sum(v) > 0 else None
 
     def running(self):

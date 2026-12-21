@@ -1,10 +1,8 @@
-# v1.17.0 — Kararlılık ve güvenlik
+# v1.18.0 — Performans ve mimari
 
-- Kesilen güncelleme bir sonraki saatlik kontrolde yeniden denenir. Oyun açıkken hazır olan güncelleme oyun kapandıktan sonra kurulur.
-- Güncellemeler indirilirken ve kurulmadan önce SHA-256 ile doğrulanır. Yeni işlem başlatılamazsa eski EXE geri yüklenir.
-- Veriler ve boyutu sınırlı hata.log dosyası %LOCALAPPDATA%\PUBGIzleyici altındadır. Eski API anahtarı ilk başarılı geçişte Windows DPAPI ile korunur. Farklı bir Windows hesabında anahtarı tekrar girmen gerekebilir.
-- Otomatik ayarlar yeni kurulumlarda kapalıdır. Kayıtlı tercihler korunur. Etkinse yalnızca oyun kapandıktan sonra çalışır.
-- **Ayarlar → Geri al** otomatik uygulamayı kapatır. Son değişiklik yapan öneri işleminden önceki Windows değerlerini ve değiştiyse PUBG ayar dosyasının tamamını geri getirir. Sonraki elle düzenlemeler kaybolabilir. Ayrı Windows optimizasyonu ve başlangıç programları bu kapsama girmez.
-- Uygulama açılışta yönetici izni istemez. FPS görünmüyorsa veya GPU zamanlaması değiştirilemiyorsa yönetici olarak çalıştırmayı dene.
-- PresentMon 2.6.0 doğrulanır. Oturum kare yüzdelikleri 0,01 ms çözünürlükte sabit bellek kullanır. Ortalama FPS ham süre toplamından hesaplanır.
-- Ayarlar, geçmiş ve analiz verileri geçici dosya üzerinden kaydedilir.
+- Analiz sekmesi İzleyici ana işleminin CPU ve RAM kullanımını iki saniyede bir gösterir. CPU yüzdesi tüm mantıksal işlemcilerin toplamına göredir. PresentMon ayrı bir işlemdir ve bu değerlere dahil değildir.
+- Oyun veya test açıkken saniyelik sensör ölçümü sürer. Pencere küçültüldüğünde oyun ve test kapalıysa donanım ve ağ ölçüm aralığı beş saniyeye çıkar.
+- Son on ölçümün kare süreleri tek seferde sıralanır. Gizli Canlı sekmesinin grafiklerini çizmeden üst bilgi çubuğu güncellenir.
+- Oturum raporu, her saniyenin verisini bellekte tutmak yerine toplamları ve en yüksek değerleri kullanır. Saniyelik CSV kayıtları korunur.
+- Son 200 oturum ve test sonucu SQLite’ta saklanır. İlk açılışta geçerli kayıtlar gecmis.json dosyasından gecmis.sqlite3 veritabanına aktarılır. Eski dosya korunur.
+- Arka plan işleri üç çalışanlı ortak bir kuyrukta yürür. Sekmeler, ölçüm döngüsü ve raporlar ayrı modüllere taşındı.

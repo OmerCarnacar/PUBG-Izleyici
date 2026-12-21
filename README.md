@@ -24,16 +24,29 @@ FPS ölçümü: [Intel PresentMon](https://github.com/GameTechDev/PresentMon) (M
 run.py                     giriş noktası (python run.py); PyInstaller de bunu derler
 pubg_izleyici/
   config.py                VERSION, CHANGES, yollar (DATA), ekran ölçeği
-  app.py                   ana pencere ve sekmeler
+  app.py                   ana pencere ve uygulama yaşam döngüsü
+  monitor.py  reports.py    ölçüm döngüsü ve oturum raporları
+  jobs.py                  arka plan işleri ve arayüz sonuç kuyruğu
+  history.py  storage.py    SQLite geçmişi, dosya yazma ve anahtar koruması
+  recovery.py              önerilen ayarları yedekleme ve geri alma
   hardware.py              donanım bilgisi, ayar kontrolü ve önerilerin uygulanması
   hwtest.py  voice.py      donanım testi · takım sesi ayarları
   updater.py  winutil.py   otomatik güncelleme · kayıt defteri / INI yardımcıları
   winopt.py                Windows optimizasyonu (kontrol + yönetici izniyle uygulama)
   startup.py               başlangıç programları (listele, etkisini tahmin et, kapat / aç)
-  sensors/                 presentmon, pdh (Windows sayaçları), nativegpu (ADL/NVML), sharedmem, net, procs
+  sensors/                 runtime (kare, oturum ve kaynak ölçümleri), presentmon, pdh (Windows sayaçları), nativegpu (ADL/NVML), sharedmem, net, procs
   pubg/                    api (resmî API), replay (tekrar), coach (koç raporu), heatmap (ısı haritası), progress (gelişim), streams (yayıncılar)
-  ui/                      widgets (arayüz parçaları), taskman (Görev Yöneticisi sekmesi)
+  ui/                      sekme modülleri, widgets (arayüz parçaları), taskman (Windows sayaçları ve grafikler)
 ```
+
+## v1.18.0 — Performans ve mimari
+
+- Analiz sekmesi İzleyici ana işleminin CPU ve RAM kullanımını iki saniyede bir gösterir. CPU yüzdesi tüm mantıksal işlemcilerin toplamına göredir. PresentMon ayrı bir işlemdir ve bu değerlere dahil değildir.
+- Oyun veya test açıkken saniyelik sensör ölçümü sürer. Pencere küçültüldüğünde oyun ve test kapalıysa donanım ve ağ ölçüm aralığı beş saniyeye çıkar.
+- Son on ölçümün kare süreleri tek seferde sıralanır. Gizli Canlı sekmesinin grafiklerini çizmeden üst bilgi çubuğu güncellenir.
+- Oturum raporu, her saniyenin verisini bellekte tutmak yerine toplamları ve en yüksek değerleri kullanır. Saniyelik CSV kayıtları korunur.
+- Son 200 oturum ve test sonucu SQLite’ta saklanır. İlk açılışta geçerli kayıtlar gecmis.json dosyasından gecmis.sqlite3 veritabanına aktarılır. Eski dosya korunur.
+- Arka plan işleri üç çalışanlı ortak bir kuyrukta yürür. Sekmeler, ölçüm döngüsü ve raporlar ayrı modüllere taşındı.
 
 ## v1.17.0 — Kararlılık ve güvenlik
 
@@ -52,6 +65,7 @@ pip install -e .[dev]
 python run.py
 python -m ruff check pubg_izleyici run.py tests
 python -m unittest discover -v
+python -m tests.benchmark_frames  # sentetik kare hesaplama karşılaştırması
 ```
 
 ## Yeni sürüm yayımlama
