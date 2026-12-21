@@ -1,9 +1,9 @@
 # PresentMon (FPS ölçümü)
 import collections
 import ctypes
-import glob
-import json
-import os
+import hashlib
+from array import array
+from pathlib import Path
 import struct
 import subprocess
 import sys
@@ -12,31 +12,51 @@ import time
 import urllib.request, urllib.parse, urllib.error
 from ..config import GAME, NOWIN, TOOLS
 
+PM_NAME = 'PresentMon-2.6.0-x64.exe'
+PM_HASH = 'b2a706bc6ad475749e3b7e3409263aa1e6906d45bdcf993f6dbc0f660188f1af'
+
+
 def get_presentmon():
-    found = sorted(glob.glob(os.path.join(TOOLS, 'PresentMon*.exe')), key=os.path.getmtime)
-    if found:
-        return found[-1]
-    mei = getattr(sys, '_MEIPASS', None)  # exe içine gömülü PresentMon
-    if mei:
-        emb = glob.glob(os.path.join(mei, 'PresentMon*.exe'))
-        if emb:
-            import shutil as _sh
-            dst = os.path.join(TOOLS, os.path.basename(emb[0]))
-            _sh.copy2(emb[0], dst)
-            return dst
-    try:
-        req = urllib.request.Request('https://api.github.com/repos/GameTechDev/PresentMon/releases/latest',
-                                     headers={'User-Agent': 'pubg-izleyici'})
-        rel = json.load(urllib.request.urlopen(req, timeout=20))
-        for a in rel['assets']:
-            n = a['name']
-            if n.startswith('PresentMon-') and n.endswith('-x64.exe'):
-                dst = os.path.join(TOOLS, n)
-                urllib.request.urlretrieve(a['browser_download_url'], dst)
-                return dst
-    except Exception:
-        pass
-    return None
+    bundled = getattr(sys, '_MEIPASS', None)
+    path = Path(bundled or TOOLS) / PM_NAME
+    if not path.exists() and not bundled:
+        url = 'https://github.com/GameTechDev/PresentMon/releases/download/v2.6.0/' + PM_NAME
+        with urllib.request.urlopen(url, timeout=30) as response:
+            data = response.read(32 * 1024 * 1024)
+        if hashlib.sha256(data).hexdigest() != PM_HASH:
+            raise ValueError('PresentMon doğrulanamadı')
+        tmp = path.with_suffix('.part')
+        tmp.write_bytes(data)
+        tmp.replace(path)
+    with path.open('rb') as f:
+        if hashlib.file_digest(f, 'sha256').hexdigest() != PM_HASH:
+            raise ValueError('PresentMon doğrulanamadı')
+    return str(path)
+
+
+class FrameStats:
+    """Oturum yüzdeliklerini 0,01 ms çözünürlükte, sabit bellekle hesaplar."""
+    def __init__(self):
+        self.bins = array('I', [0]) * 200001
+        self.count = 0
+        self.total = 0.0
+
+    def __len__(self):
+        return self.count
+
+    def extend(self, frames):
+        for ms in frames:
+            self.bins[max(1, round(ms * 100))] += 1
+        self.total += sum(frames)
+        self.count += len(frames)
+
+    def percentile(self, p):
+        rank = int(self.count * p)
+        for index, count in enumerate(self.bins):
+            rank -= count
+            if rank < 0:
+                return index / 100
+        return 0
 
 
 _JOB = [None]

@@ -3,6 +3,9 @@ import ctypes
 import datetime
 import glob
 import json
+import logging
+from .recovery import with_backup
+from .storage import atomic_text, read_settings, save_settings
 import os
 import psutil
 import re
@@ -271,18 +274,21 @@ SKIP_ACT = ('Observer', 'Debug', 'Drone', 'PlayerList', 'Slot', 'UI_', 'Widget',
 
 def load_cfg():
     try:
-        with open(CFG, encoding='utf-8') as f:
-            return json.load(f)
-    except Exception:
-        return {}
+        return read_settings(CFG)
+    except (OSError, ValueError):
+        logging.exception('Ayarlar okunamadı')
+        return {'_read_error': True}
 
 
 def save_cfg(c):
+    if c.get('_read_error'):
+        return False
     try:
-        with open(CFG, 'w', encoding='utf-8') as f:
-            json.dump(c, f)
-    except OSError:
-        pass
+        save_settings(CFG, c)
+        return True
+    except (OSError, ValueError):
+        logging.exception('Ayarlar kaydedilemedi')
+        return False
 
 
 def check_input(dpi=0):
@@ -404,12 +410,16 @@ def apply_input():
 
 
 def apply_recommended():
+    return with_backup(_apply_recommended)
+
+
+def _apply_recommended():
     """PUBG kapalıyken PUBG ayarlarını ve güvenli Windows ayarlarını önerilenlere çeker. Yedek alır."""
     msgs = []
     if any((p.info['name'] or '').lower() == GAME.lower() for p in psutil.process_iter(['name'])):
         return ["PUBG açık. Önce oyunu kapat, yoksa oyun kapanırken ayarları eski haline yazar."]
     if os.path.exists(INI):
-        with open(INI, encoding='utf-8', errors='ignore', newline='') as f:
+        with open(INI, encoding='utf-8', newline='') as f:
             txt = orig = f.read()
         d = read_ini() or {}
 
@@ -460,7 +470,7 @@ def apply_recommended():
         if txt != orig:  # değişiklik yoksa dosyaya dokunma, yedek de alma (her açılışta yedek birikmesin)
             bak = INI + f'.izleyici_yedek_{datetime.datetime.now():%Y%m%d_%H%M%S}'
             shutil.copy2(INI, bak)
-            with open(INI, 'w', encoding='utf-8', newline='') as f:
+            with atomic_text(INI) as f:
                 f.write(txt)
             msgs.append(f'PUBG yedeği: {os.path.basename(bak)}')
             for old in sorted(glob.glob(INI + '.izleyici_yedek_*'))[:-5]:  # son 5 yedek kalsın
@@ -487,9 +497,13 @@ def apply_recommended():
         msgs.append(f'Windows ayarı yazılamadı: {e}')
     plan = powercfg('/getactivescheme').lower()
     if plan and not any(x in plan for x in ('nihai', 'ultimate', 'yüksek', 'high')):
-        powercfg('/setactive', 'SCHEME_MIN'); msgs.append('Güç planı → Yüksek performans')
+        powercfg('/setactive', 'SCHEME_MIN')
+        if '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c' in powercfg('/getactivescheme').lower():
+            msgs.append('Güç planı → Yüksek performans')
+        else:
+            msgs.append('Güç planı değiştirilemedi')
     msgs += apply_input()
-    if len(msgs) <= 1:
+    if not msgs:
         msgs.insert(0, 'Değiştirilecek bir şey yoktu, ayarlar zaten önerilen değerlerde.')
-    msgs.append(f"Elle yapılacaklar: oyuna girince FPS sınırının Özel {LIM['cap']} olduğunu kontrol et. Fare hassasiyetine ve tuşlara dokunulmadı.")
+    msgs.append(f"Elle yapılacaklar: oyuna girince FPS sınırının Özel {LIM['cap']} olduğunu kontrol et. Oyun içi fare hassasiyeti ve tuş atamaları korundu.")
     return msgs

@@ -1,7 +1,9 @@
 # Donanım testi (işlemci, RAM, disk)
 import ctypes
 import hashlib
+import logging
 import json
+from .storage import write_json
 import os
 import re
 import threading
@@ -196,7 +198,6 @@ def load_hwtests():
 
 def save_hwtests(h):
     try:
-        with open(HWTEST, 'w', encoding='utf-8') as f:
-            json.dump(h[-50:], f, ensure_ascii=False)
+        write_json(HWTEST, h[-50:])
     except OSError:
-        pass
+        logging.exception("Donanım testleri kaydedilemedi")

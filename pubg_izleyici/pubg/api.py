@@ -1,5 +1,7 @@
 # PUBG resmi API (hesap istatistikleri)
+import logging
 import json
+from ..storage import write_json
 import os
 import re
 import urllib.request, urllib.parse, urllib.error
@@ -75,10 +77,9 @@ def load_hist():
 
 def save_hist(h):
     try:
-        with open(HIST, 'w', encoding='utf-8') as f:
-            json.dump(h[-200:], f, ensure_ascii=False)
+        write_json(HIST, h[-200:])
     except OSError:
-        pass
+        logging.exception("Geçmiş kaydedilemedi")
 
 
 def gfx_snapshot():

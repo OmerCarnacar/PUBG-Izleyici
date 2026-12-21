@@ -4,6 +4,7 @@ import bisect
 import collections
 import datetime
 import json
+from ..storage import write_json
 import math
 import os
 import time
@@ -192,8 +193,7 @@ def deep_scan(key, name='', limit=100, progress=None):
             del events
         except Exception:
             continue  # bu maç sonraki taramada yeniden denenir
-        with open(pth, 'w', encoding='utf-8') as f:
-            json.dump({'v': DV, 'found': found}, f, ensure_ascii=False)
+        write_json(pth, {'v': DV, 'found': found})
         res += found
     pr('Hazır', 1)
     return aid, nm, sorted(res, key=lambda x: x['dist'])

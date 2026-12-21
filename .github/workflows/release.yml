@@ -5,7 +5,7 @@ name: Sürüm yayımla
 on:
   push:
     branches: [main]
-    paths: ['pubg_izleyici/**', 'run.py', 'pyproject.toml', 'RELEASE_NOTES.md', '.github/workflows/release.yml']
+    paths: ['tests/**', 'pubg_izleyici/**', 'run.py', 'pyproject.toml', 'RELEASE_NOTES.md', '.github/workflows/release.yml']
   workflow_dispatch:
 
 permissions:
@@ -46,7 +46,7 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install --disable-pip-version-check ruff==0.17.1
-          python -m ruff check pubg_izleyici run.py
+          python -m ruff check pubg_izleyici run.py tests
 
       - name: EXE derle
         if: steps.v.outputs.skip != '1'
@@ -55,7 +55,10 @@ jobs:
           python -m pip install --disable-pip-version-check pyinstaller==6.22.3 psutil==7.2.2 pillow==13.0.0
           gh release download $env:PRESENTMON -R GameTechDev/PresentMon --pattern 'PresentMon-*-x64.exe' -D pm
           $pm = (Get-ChildItem pm\PresentMon-*-x64.exe)[0].FullName
-          pyinstaller --noconfirm --onefile --windowed --uac-admin --name PUBG_Izleyici --add-binary "$pm;." run.py
+          if ((Get-FileHash $pm -Algorithm SHA256).Hash -ne 'b2a706bc6ad475749e3b7e3409263aa1e6906d45bdcf993f6dbc0f660188f1af') { throw 'PresentMon doğrulanamadı' }
+          python -m unittest discover -v
+          if ($LASTEXITCODE -ne 0) { throw 'Testler başarısız' }
+          pyinstaller --noconfirm --onefile --windowed --name PUBG_Izleyici --add-binary "$pm;." run.py
           if (-not (Test-Path dist\PUBG_Izleyici.exe)) { throw 'Derleme başarısız' }
 
       - name: Sürümü yayımla

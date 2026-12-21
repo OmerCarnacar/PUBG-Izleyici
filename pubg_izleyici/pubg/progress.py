@@ -1,6 +1,7 @@
 # Gelişim: maçlarından zayıf yönlerini bulur, çalışma planı ve hedef verir (resmî PUBG API, maç bittikten sonra)
 import datetime
 import json
+from ..storage import write_json
 import os
 
 from ..config import DATA
@@ -137,11 +138,9 @@ def progress_collect(key, name='', limit=60, progress=None):
                 prof = match_profile(m, events)
                 hp = os.path.join(HEATDIR, mid + '.json')
                 if not os.path.exists(hp):  # ısı haritası aynı telemetriyi tekrar indirmesin
-                    with open(hp, 'w', encoding='utf-8') as f:
-                        json.dump(heat_point(m, events), f)
+                    write_json(hp, heat_point(m, events))
                 del events
-            with open(os.path.join(PROGDIR, mid + '.json'), 'w', encoding='utf-8') as f:
-                json.dump(prof, f, ensure_ascii=False)
+            write_json(os.path.join(PROGDIR, mid + '.json'), prof)
         except Exception:
             continue
     profs = []
@@ -525,8 +524,7 @@ def build_progress(key, name='', progress=None):
         raise ValueError('Gelişim analizi için en az 3 maç gerekli (son 14 gün).')
     pr('Analiz ediliyor…', 0.96)
     an = progress_analysis(nm, ps)
-    with open(LAST, 'w', encoding='utf-8') as f:
-        json.dump(an, f, ensure_ascii=False)
+    write_json(LAST, an)
     out = write_progress_html(an)
     pr('Hazır', 1)
     return an, out

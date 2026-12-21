@@ -6,7 +6,7 @@ import os
 import sys
 
 # PUBG Canlı İzleyici - anlık FPS, takılma, sıcaklık, darboğaz ve SORUN tespiti
-# Çalıştırma: PUBG_Izleyici_CALISTIR.bat (yönetici olarak açar, Python yoksa kurar)
+# Çalıştırma: python run.py
 # Harici program gerekmez: yük, saat, bellek, disk, ağ ve ekran kartı sıcaklığı Windows'tan ve ekran kartı sürücüsünden okunur.
 
 # Yüksek DPI ekranlarda (125%, 150%) yazıların bulanık görünmesini önler. Tk penceresi oluşmadan önce çağrılmalı.
@@ -23,12 +23,18 @@ S = 1.0  # ekran ölçeği (96 DPI = 1.0); pencere açılınca hesaplanır
 def px(v):
     return int(round(v * S))
 
-VERSION = '1.16.0'
+VERSION = '1.17.0'
 REPO = 'OmerCarnacar/PUBG-Izleyici'
 DEV = 'Ömer Çarnaçar'
 LINKEDIN = 'https://www.linkedin.com/in/omercarnacar'  # talep, öneri ve hata bildirimleri buradan
 # Her sürümde en üste eklenir; program güncellenince "Yenilikler" penceresinde gösterilir.
 CHANGES = [
+    ('1.17.0', [
+        'Kararlılık ve güvenlik: indirme hatalarında yeniden deneme, zorunlu SHA-256 ve oyun kapanınca kurulum.',
+        'API anahtarı Windows kullanıcı hesabıyla korunur. Ayarlar ve geçmiş kesintilere karşı güvenli yazılır.',
+        'Otomatik ayarlar yeni kurulumlarda kapalı. Son önerileri Ayarlar sekmesinden geri alabilirsin.',
+        'Oturum kare istatistikleri sabit bellek kullanır. FPS ölçümü izin gerektirirse yönetici olarak aç.',
+    ]),
     ('1.16.0', [
         'Yeni sekme: Başlangıç. Bilgisayar açılırken başlayan bütün programlar (kayıt defteri, başlangıç klasörü, Mağaza uygulamaları, zamanlanmış görevler) tek listede',
         'Her program için açılışa etkisi (Yüksek / Orta / Düşük), şu an kullandığı RAM ve ne olduğu; kapatılması önerilen, isteğe bağlı ve dokunulmaması gerekenler (sürücü, güvenlik, fare/kulaklık yazılımı) ayrı gösterilir',

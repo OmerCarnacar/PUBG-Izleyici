@@ -1,5 +1,6 @@
 # İniş ve ölüm ısı haritası (son maçlar, resmî PUBG API)
 import json
+from ..storage import write_json
 import os
 from ..config import DATA
 from ..pubg.replay import MAP_INFO, REPLAYS, _ts, http_bytes, map_low, map_tiles, match_summary, recent_matches, weapon_names
@@ -57,8 +58,7 @@ def heat_collect(key, name='', limit=50, progress=None):
                     hp = {'id': mid, 'skip': True}
                 else:
                     hp = heat_point(m, json.loads(http_bytes(m['tel'], 120)))
-                with open(pth, 'w', encoding='utf-8') as f:
-                    json.dump(hp, f)
+                write_json(pth, hp)
             except Exception:
                 continue
         if not hp.get('skip'):

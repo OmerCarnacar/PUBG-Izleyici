@@ -1,6 +1,7 @@
 # Maç tekrarı (resmî PUBG telemetrisi, pubg.sh benzeri)
 import datetime
 import json
+from ..storage import write_json
 import os
 import urllib.request, urllib.parse, urllib.error
 from ..config import DATA
@@ -85,8 +86,7 @@ def weapon_names():
             try:
                 _WEAPONS.update(json.loads(http_bytes(ASSETS + 'dictionaries/telemetry/damageCauserName.json', 20)))
                 os.makedirs(MAPDIR, exist_ok=True)
-                with open(pth, 'w', encoding='utf-8') as f:
-                    json.dump(_WEAPONS, f)
+                write_json(pth, _WEAPONS)
             except Exception:
                 pass
     return _WEAPONS

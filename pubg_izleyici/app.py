@@ -1,6 +1,8 @@
 # Uygulama
-from array import array
+from logging.handlers import RotatingFileHandler
 import collections
+import logging
+from tkinter import messagebox
 import ctypes
 import datetime
 import os
@@ -17,9 +19,10 @@ import urllib.request, urllib.parse, urllib.error
 import webbrowser
 from . import config
 from .config import CHANGES, DATA, DEV, GAME, LINKEDIN, REPORT, SEC_CSV, VERSION, px
-from .sensors.presentmon import PresentMon, get_presentmon
+from .sensors.presentmon import FrameStats, PresentMon, get_presentmon
 from .sensors.sharedmem import cpu_sensor, gpu_sensor, hwinfo_cpu
 from .sensors.nativegpu import NativeGpu, pct
+from .recovery import LOCK as recovery_lock, restore
 from .hardware import HW, LIM, apply_recommended, check_input, check_settings, load_cfg, load_hw, save_cfg
 from .sensors.net import NetMon
 from .sensors.pdh import CpuPdh, GpuPdh, KmtGpu
@@ -43,6 +46,9 @@ class App:
     RED, YEL, GRN = C_BAD, C_WARN, C_OK
 
     def __init__(self):
+        logging.basicConfig(level=logging.WARNING, format='%(asctime)s %(levelname)s %(message)s',
+                            handlers=[RotatingFileHandler(os.path.join(DATA, 'hata.log'), maxBytes=512000, backupCount=2, encoding='utf-8')])
+        self.pm_retry = 0
         self.pm = PresentMon(None)  # PresentMon arka planda hazırlanır (ilk açılışta indirme pencereyi bekletmesin)
         self.net = NetMon()
         self.kmt = KmtGpu()  # oyunun çalıştığı kart (en çok VRAM)
@@ -57,7 +63,7 @@ class App:
         self.mini = None
         self.mx = {}
         self.tick_n = 0
-        self.all_ft = array('f')  # oturumun tüm kare süreleri; float listesine göre 8 kat az bellek
+        self.all_ft = FrameStats()
         self.win = collections.deque(maxlen=10)
         self.secs = []
         self.stut = 0
@@ -233,7 +239,7 @@ class App:
         self.e_dpi.pack(side='left', padx=6, ipady=2)
         self.e_dpi.insert(0, str(load_cfg().get('dpi', '')))
         tk.Label(top, text='(farenin yazılımında yazar, örn. 800)', bg=self.BG, fg=C_SUB, font=(F_UI, 8)).pack(side='left')
-        self.v_auto = tk.IntVar(value=1 if load_cfg().get('auto', True) else 0)
+        self.v_auto = tk.IntVar(value=1 if load_cfg().get('auto', False) else 0)
         tk.Checkbutton(top, text='PUBG kapanınca önerilen ayarları otomatik uygula', variable=self.v_auto, command=self.toggle_auto,
                        bg=self.BG, fg=C_TXT, selectcolor=C_CARD, activebackground=self.BG, activeforeground=C_TXT,
                        font=(F_UI, 9, 'bold')).pack(side='right')
@@ -254,6 +260,7 @@ class App:
         self.txt = textbox(self.f_set)
         bb = tk.Frame(self.f_set, bg=self.BG); bb.pack(fill='x', padx=12, pady=(0, 8))
         btn(bb, '↻  Tekrar kontrol et', self.run_check).pack(side='left')
+        btn(bb, 'Geri al', self.restore_settings).pack(side='left', padx=6)
         btn(bb, '✔  Önerilenleri uygula (yedek alır)', self.run_apply, '#047857').pack(side='right')
         btn(bb, '🛡  Windows optimizasyonu (yönetici)', self.run_winopt, '#1d4ed8').pack(side='right', padx=(0, 8))
         # Sistem bilgisi sekmesi
@@ -291,6 +298,7 @@ class App:
         try:
             exe = get_presentmon()
         except Exception:
+            logging.exception('PresentMon hazırlanamadı')
             exe = None
         self.pm.exe = exe
         if not exe:
@@ -517,17 +525,19 @@ class App:
             try:
                 info = check_update()
                 if info and (not self.upd_info or info['ver'] != self.upd_info['ver']):
-                    self.upd_info = info
                     self.side_status(f"⬇  v{info['ver']} indiriliyor…", C_ACC)
                     self.root.after(0, lambda: self.show_upd(f"⬇  Yeni sürüm v{info['ver']} indiriliyor..."))
                     path = download_update(info, lambda f: self.root.after(0, lambda: self.show_upd(
                         f"⬇  Yeni sürüm v{info['ver']} indiriliyor... %{f * 100:.0f}")))
-                    self.upd_new = path
-                    self.side_status(f"★  v{info['ver']} hazır, kuruluyor", C_ACC)
-                    self.root.after(0, self.update_ready)
+                    self.root.after(0, self.update_ready, info, path)
+                    self.side_status(f"★  v{info['ver']} hazır", C_ACC)
+                elif info:
+                    self.side_status(f"★  v{info['ver']} hazır", C_ACC)
                 elif not info:
                     self.side_status(f'✔  Güncel  ·  v{VERSION}\nson kontrol {datetime.datetime.now():%H:%M}', C_OK)
             except Exception:
+                logging.exception('Güncelleme kontrolü veya indirme başarısız')
+                self.root.after(0, self.show_upd, 'Güncelleme alınamadı. Bir saat sonra yeniden denenecek.')
                 self.side_status(f'⚠  Güncelleme kontrol edilemedi\n(internet?)  ·  v{VERSION}', C_WARN)
             time.sleep(3600)
 
@@ -538,17 +548,22 @@ class App:
         if button and not self.upd_btn.winfo_ismapped():
             self.upd_btn.pack(side='right', padx=10)
 
-    def update_ready(self):
+    def update_ready(self, info, path):
+        self.upd_info, self.upd_new = info, path
         notes = (self.upd_info.get('notes') or '').strip().splitlines()
         short = ' · '.join(x.strip('-*• ').strip() for x in notes if x.strip())[:220]
         self.show_upd(f"★  Yeni sürüm v{self.upd_info['ver']} hazır.  {short}", button=True)
         if not getattr(sys, 'frozen', False):
             return
-        if not self.game_running():
+        self.pending_update = self.game_running()
+        if not self.pending_update:
             self.root.after(4000, self.apply_update)  # oyun kapalı: kendiliğinden güncellenir
 
     def apply_update(self):
         if not self.upd_new or not getattr(sys, 'frozen', False):
+            return
+        if recovery_lock.locked():
+            self.root.after(3000, self.apply_update)
             return
         if self.game_running():
             self.show_upd('★  Güncelleme hazır. PUBG kapanınca otomatik kurulacak.', button=True)
@@ -556,9 +571,13 @@ class App:
             return
         self.show_upd(f"↻  v{self.upd_info['ver']} kuruluyor, program yeniden açılacak...")
         try:
-            install_update(self.upd_new)
+            install_update(self.upd_new, self.upd_info)
+            self.upd_new = None
         except Exception as e:
-            self.show_upd(f'✖  Güncelleme kurulamadı: {e}. Programı yönetici olarak açıp tekrar dene.', button=True)
+            logging.exception('Güncelleme kurulamadı')
+            self.upd_info = self.upd_new = None
+            self.upd_btn.pack_forget()
+            self.show_upd(f'✖ Güncelleme kurulamadı: {e}. Sonraki kontrolde tekrar denenecek.')
             return
         self.root.after(800, lambda: self.close(report=False))
 
@@ -592,13 +611,14 @@ class App:
             try:
                 res, err = work(), None
             except Exception as e:
+                logging.error('Arka plan işlemi başarısız: %s (%s)', getattr(work, '__name__', '?'), type(e).__name__)
                 res, err = None, e
             if done:
                 self.root.after(0, lambda: done(res, err))
         threading.Thread(target=run, daemon=True).start()
 
     def auto_apply(self):
-        if not load_cfg().get('auto', True) or self.game_running():
+        if load_cfg().get('auto') is not True or self.game_running():
             return
 
         def work():
@@ -618,7 +638,16 @@ class App:
         self.bg(work, done)
 
     def toggle_auto(self):
-        c = load_cfg(); c['auto'] = bool(self.v_auto.get()); save_cfg(c)
+        c = load_cfg()
+        if self.v_auto.get() and not messagebox.askyesno('Otomatik ayarlar', 'Her oyun kapanışında PUBG, Windows, güç planı, fare, klavye ve erişilebilirlik ayarları değişebilir. Etkinleştirilsin mi?'):
+            self.v_auto.set(0)
+        previous = c.get('auto', False)
+        c['auto'] = bool(self.v_auto.get())
+        if not save_cfg(c):
+            self.v_auto.set(int(previous))
+            messagebox.showerror('Ayarlar', 'Tercih kaydedilemedi.')
+            return False
+        return True
 
     def build_analysis(self):
         A = self.f_an
@@ -1935,7 +1964,10 @@ class App:
         key, name = self.e_key.get().strip(), self.e_name.get().strip()
         if not key:
             self._fill(self.t_acc, [('Önce API anahtarını yapıştır.\n', 'bad')]); return
-        c = load_cfg(); c['api'] = key; c['name'] = name; save_cfg(c)
+        c = load_cfg(); c['api'] = key; c['name'] = name
+        if not save_cfg(c):
+            messagebox.showerror('Hesap', 'Anahtar korunamadı veya ayarlar kaydedilemedi.')
+            return
         self._fill(self.t_acc, [('Bilgiler alınıyor...\n', 'dim')])
 
         def work():
@@ -2278,7 +2310,24 @@ class App:
             self.run_check(then=show)
         self.bg(lambda: apply_windows(vbs), done)
 
+    def restore_settings(self):
+        if not messagebox.askyesno('Önerileri geri al', 'Son uygulamanın değiştirdiği Windows değerleri ve değiştiyse PUBG ayar dosyasının tamamı geri yüklenecek. Sonraki düzenlemeler kaybolabilir. Devam edilsin mi?'):
+            return
+        self.v_auto.set(0)
+        if not self.toggle_auto():
+            return
+
+        def done(_, err):
+            if err:
+                messagebox.showerror('Geri al', str(err))
+            else:
+                messagebox.showinfo('Geri al', 'Ayarlar geri yüklendi. Bazı ayarlar için yeniden başlatma gerekebilir.')
+                self.run_check()
+        self.bg(restore, done)
+
     def run_apply(self):
+        if not messagebox.askyesno('Önerileri uygula', 'PUBG grafikleri, Windows oyun ve kayıt ayarları, güç planı, fare, klavye ve erişilebilirlik kısayolları değişebilir. Devam edilsin mi?'):
+            return
         self._fill(self.txt, [('Ayarlar uygulanıyor...\n', 'dim')])
 
         def done(msgs, err):
@@ -2344,22 +2393,26 @@ class App:
         try:
             self.update()
         except Exception as e:
+            logging.exception('Ölçüm döngüsü hatası')
             setl(self.l_state, text=f'Hata: {e}')
         self.root.after(1000, self.tick)
 
     def update(self):
         game = self.game_running()
-        if self.prev_game is None and not game:
-            self.root.after(2500, self.auto_apply)
-        elif self.prev_game and not game:
+        if self.prev_game and not game:
             self.game_end = time.time()
             self.root.after(7000, self.auto_apply)
-            if getattr(self, 'pending_update', False):
-                self.root.after(12000, self.apply_update)
+        if not game and self.pending_update:
+            self.pending_update = False
+            self.root.after(12000, self.apply_update)
         self.prev_game = game
         if game:
-            if self.pm.exe and not self.pm.running():
-                self.pm.start()
+            if self.pm.exe and not self.pm.running() and time.monotonic() >= self.pm_retry:
+                self.pm_retry = time.monotonic() + 15
+                try:
+                    self.pm.start()
+                except OSError:
+                    logging.exception('PresentMon başlatılamadı')
             if self.start is None:
                 self.start = time.time()
 
@@ -2579,9 +2632,9 @@ class App:
                 f.write('Yeterli veri yok (en az birkaç saniye oyun içinde ölçülmeli).\n')
             return
         o = [f'PUBG İzleyici Raporu - {datetime.datetime.now():%d.%m.%Y %H:%M}']
-        avg = len(a) / (sum(a) / 1000)
-        o.append(f'Süre: {n} sn | Ortalama FPS: {avg:.0f} | 1% düşük: {1000 / pct(a, 0.99):.0f} | '
-                 f'0.1% düşük: {1000 / pct(a, 0.999):.0f} | Takılma: {self.stut}')
+        avg = len(a) / (a.total / 1000)
+        o.append(f'Süre: {n} sn | Ortalama FPS: {avg:.0f} | 1% düşük: {1000 / a.percentile(0.99):.0f} | '
+                 f'0.1% düşük: {1000 / a.percentile(0.999):.0f} | Takılma: {self.stut}')
         mx = lambda k: max(x[k] for x in s)
         hi = [f'{name} {v}°C' for name, v in (('CPU', mx('CPUSic')), ('GPU', mx('GPUSic')), ('Hot spot', mx('HotSpot'))) if v]
         if mx('VRAM'):
@@ -2672,19 +2725,22 @@ class App:
             if len(a) > 3000:
                 h = load_hist()
                 h.append({'date': datetime.datetime.now().strftime('%d.%m %H:%M'), 'type': 'Oturum',
-                          'fps': len(a) / (sum(a) / 1000), 'low1': 1000 / pct(a, 0.99), 'low01': 1000 / pct(a, 0.999),
+                          'fps': len(a) / (a.total / 1000), 'low1': 1000 / a.percentile(0.99), 'low01': 1000 / a.percentile(0.999),
                           'st': self.stut, 'cpu': max((x['CPUSic'] for x in self.secs), default=0),
                           'gpu': max((x['GPUSic'] for x in self.secs), default=0), 'gfx': gfx_snapshot()})
                 save_hist(h)
         except Exception:
             pass
         try:
-            self.write_report()
             self.pm.stop()
+        except Exception:
+            logging.exception('PresentMon durdurulamadı')
+        try:
+            self.write_report()
             if report and len(self.all_ft) >= 100:  # oyun hiç ölçülmediyse boş rapor açılmaz
                 os.startfile(REPORT)
         except Exception:
-            pass
+            logging.exception('Oturum raporu oluşturulamadı')
         finally:
             self.root.destroy()
 
