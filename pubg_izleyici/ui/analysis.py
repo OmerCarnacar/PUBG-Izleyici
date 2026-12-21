@@ -4,10 +4,13 @@ import logging
 import os
 import time
 import tkinter as tk
+from tkinter import messagebox, ttk
 
 import psutil
 
+from ..config import px
 from ..pubg.api import gfx_snapshot
+from ..pubg.insights import drop_report, drop_text
 from .widgets import (
     C_ACC,
     C_BAD,
@@ -20,6 +23,7 @@ from .widgets import (
     F_UI,
     card,
     setl,
+    style_window,
 )
 
 
@@ -31,9 +35,13 @@ class AnalysisView:
                                               font=(F_UI, 10, 'bold'), padx=14, pady=6, cursor='hand2')
         mk('▶  60 sn performans testi', self.start_bench, '#0369a1').pack(side='left')
         mk('⚡  PUBG önceliği: Yüksek', self.boost).pack(side='left', padx=6)
-        self.an_state = tk.Label(top, text='Ayar değiştirmeden önce ve sonra test yap, fark aşağıda yüzde olarak çıkar.',
+        mk('Ayar karşılaştır', self.compare_tests, '#0f766e').pack(side='left', padx=4)
+        self.an_state = tk.Label(A, text='Ayar değiştirmeden önce ve sonra test yap, fark aşağıda yüzde olarak çıkar.',
                                  bg=C_BG, fg=C_SUB, font=(F_UI, 9))
-        self.an_state.pack(side='left', padx=8)
+        self.an_state.pack(fill='x', padx=14, pady=2)
+        self.bottleneck = tk.Label(A, bg=C_CARD, fg=C_ACC, font=(F_UI, 9), anchor='w', justify='left',
+                                   wraplength=850, padx=10, pady=6)
+        self.bottleneck.pack(fill='x', padx=14, pady=(0, 4))
         mid = tk.Frame(A, bg=C_BG); mid.pack(fill='both', expand=True, padx=12)
         mid.grid_columnconfigure(0, weight=3); mid.grid_columnconfigure(1, weight=2); mid.grid_rowconfigure(0, weight=1)
 
@@ -59,6 +67,7 @@ class AnalysisView:
     def refresh_analysis(self):
         if not self.f_an.winfo_ismapped():  # sekme kapalıyken metin kutularını boşuna doldurma
             return
+        setl(self.bottleneck, text='Darboğaz · Son 120 ölçüm   |   ' + drop_text(drop_report(self.recent_perf)))
         rows = [(f"{'Program':<26}{'İşlemci':>9}{'RAM':>10}\n", 'dim')]
         for c, nm, m in self.procs.get():
             rows.append((f"{nm[:25]:<26}{c:>8.1f}%{m:>8.0f} MB\n", 'bad' if c >= 15 else ('warn' if c >= 5 else None)))
@@ -143,3 +152,56 @@ class AnalysisView:
             os.startfile('steam://rungameid/578080')
         except OSError:
             pass
+
+    def compare_tests(self):
+        tests = [x for x in self.history.recent() if x['type'] == 'Test']
+        if len(tests) < 2:
+            messagebox.showinfo('Ayar karşılaştır', 'Aynı sahnede 60 saniyelik testi iki kez çalıştır. İkinci testten önce bir grafik ayarını değiştir.')
+            return
+        win = tk.Toplevel(self.root)
+        win.title('Ayar karşılaştır')
+        win.configure(bg=C_BG)
+        win.transient(self.root)
+        style_window(win)
+        titles = [f"#{x['id']}   {x['date']}   ·   {x['fps']:.0f} FPS" for x in tests]
+        pickers = []
+        for i, name in enumerate(('Önce', 'Sonra')):
+            tk.Label(win, text=name, bg=C_BG, fg=C_ACC, font=(F_UI, 10, 'bold')).grid(row=0, column=i, pady=8)
+            combo = ttk.Combobox(win, values=titles, width=34, state='readonly', font=(F_UI, 10))
+            combo.grid(row=1, column=i, padx=14, pady=4)
+            combo.current(len(tests) - 2 + i)
+            pickers.append(combo)
+        body = tk.Frame(win, bg=C_CARD)
+        body.grid(row=2, column=0, columnspan=2, sticky='ew', padx=14, pady=12)
+
+        def show(_=None):
+            for widget in body.winfo_children():
+                widget.destroy()
+            a, b = [tests[c.current()] for c in pickers]
+            def line(row, col, text, color=C_TXT, span=1):
+                tk.Label(body, text=text, bg=C_CARD, fg=color, anchor='w', justify='left', font=(F_UI, 10),
+                         wraplength=px(560)).grid(row=row, column=col, columnspan=span, sticky='ew', padx=10, pady=5)
+            for j, name in enumerate(('Ölçü', 'Önce', 'Sonra', 'Fark')):
+                body.columnconfigure(j, weight=1)
+                line(0, j, name, C_SUB)
+            for i, (key, name) in enumerate([('fps', 'Ortalama FPS'), ('low1', '%1 düşük'), ('low01', '%0,1 düşük'),
+                                             ('st', 'Takılma'), ('cpu', 'CPU tepe °C'), ('gpu', 'GPU tepe °C')], 1):
+                x, y = a[key], b[key]
+                line(i, 0, name)
+                for j, v in enumerate((x, y), 1):
+                    line(i, j, f'{v:.1f}' if v or key == 'st' else '—')
+                if key != 'st' and not (x and y):
+                    line(i, 3, '—', C_SUB)
+                    continue
+                delta = y - x
+                gain = delta if i <= 3 else -delta
+                change = f'{delta:+.1f}' + (f'  (%{100 * delta / x:+.1f})' if i <= 3 and x else '')
+                line(i, 3, change, C_OK if gain > 0 else C_BAD if gain < 0 else C_SUB)
+            line(7, 0, 'Önce   ·   ' + a['gfx'], C_TXT, 4)
+            line(8, 0, 'Sonra   ·   ' + b['gfx'], C_TXT, 4)
+            note = 'Aynı test seçildi.' if a['id'] == b['id'] else (
+                'Kaydedilen grafik ayarları aynı.' if a['gfx'] == b['gfx'] else 'Kaydedilen grafik ayarları farklı.')
+            line(9, 0, note + ' Sahne ve arka plan yükü de sonucu etkileyebilir.', C_WARN, 4)
+        for picker in pickers:
+            picker.bind('<<ComboboxSelected>>', show)
+        show()

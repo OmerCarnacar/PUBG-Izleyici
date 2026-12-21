@@ -4,6 +4,7 @@ import glob
 import os
 import time
 from ..config import DATA
+from .insights import drop_report, drop_text, mean, timeline
 from ..hardware import LIM, num
 from ..pubg.replay import MAP_INFO, _ts, weapon_names
 
@@ -84,8 +85,11 @@ def coach_report(events, m, data):
     landing = land_name = None
     death = None
     knocked_by = None
+    markers = []
     for e in events:
         typ = e['_T']
+        if typ == 'LogPlayerKillV2' and (e.get('killer') or {}).get('accountId') == aid and (e.get('victim') or {}).get('accountId') != aid:
+            markers.append((T(e), 'Öldürme'))
         if landing is not None and land_name is None:  # iniş yerinin adı: inişten sonra bende görülen ilk bölge adı
             for f in ('character', 'attacker', 'victim'):
                 c = e.get(f)
@@ -112,8 +116,10 @@ def coach_report(events, m, data):
         elif typ == 'LogPlayerMakeGroggy':
             if (e.get('attacker') or {}).get('accountId') == aid:
                 knocks += 1
-            if (e.get('victim') or {}).get('accountId') == aid and knocked_by is None:
-                knocked_by = (e.get('attacker') or {}).get('name')
+                markers.append((T(e), "Devirme"))
+            if (e.get('victim') or {}).get('accountId') == aid:
+                markers.append((T(e), 'Devrilme'))
+                knocked_by = knocked_by or (e.get('attacker') or {}).get('name')
         elif typ == 'LogItemUse' and e['character'].get('accountId') == aid and \
                 any(x in e['item'].get('itemId', '') for x in ('Heal', 'Boost', 'FirstAid', 'MedKit', 'Bandage')):
             heals += 1
@@ -154,13 +160,20 @@ def coach_report(events, m, data):
            'fights': fw, 'fired': fired, 'hits': hits, 'acc': acc, 'hs': hs, 'hsPct': round(100 * hs / hits) if hits else 0,
            'dmg': round(m.get('dmg') or dmg), 'gunDmg': round(dmg), 'dmgTaken': round(dmg_taken), 'blueDmg': round(blue_dmg), 'knocks': knocks, 'heals': heals,
            'kills': m.get('kills', 0), 'rank': m.get('rank'), 'alive': round(alive), 'death': death,
-           'weapons': sorted(by_w.values(), key=lambda b: -b['dmg'])[:5], 'perf': None, 'tips': [], 'good': []}
+           'weapons': sorted(by_w.values(), key=lambda b: -b['dmg']), 'perf': None, 'tips': [], 'good': []}
 
     # performans kaydıyla eşleştir
-    rows = perf_rows(t0 - 5, t0 + data['dur'] + 5)
+    if landing is not None:
+        markers.append((landing, 'İniş'))
+    markers.extend((a, 'Çatışma') for a, _ in fw)
+    if death:
+        markers.append((death['t'], 'Ölüm'))
+    rows = [r for r in perf_rows(t0, t0 + alive) if 0 < (r.get('fps') or 0) < 10000]
+    for r in rows:
+        r['t'] = r['ts'] - t0
+    rep['timeline'] = timeline(markers, rows)
+    rep['diagnosis'] = drop_text(drop_report(rows))
     if len(rows) >= 30:
-        for r in rows:
-            r['t'] = r['ts'] - t0
         fps = [r['fps'] for r in rows if r['fps']]
         avg = sum(fps) / len(fps) if fps else 0
 
@@ -168,17 +181,17 @@ def coach_report(events, m, data):
             return [r for r in rows if a <= r['t'] <= b]
         infight = [r for w in fw for r in win(w[0] - 2, w[1] + 2)]
         ff = [r['fps'] for r in infight if r['fps']]
-        pd = {'avg': round(avg), 'low1': round(min(r['low1'] or avg for r in rows)), 'st': int(sum(r['st'] or 0 for r in rows)),
+        pd = {'samples': len(rows), 'fpsSum': sum(fps), 'avg': round(avg), 'low1': round(min(r['low1'] or avg for r in rows)), 'st': int(sum(r['st'] or 0 for r in rows)),
               'fightFps': round(sum(ff) / len(ff)) if ff else None, 'fightSt': int(sum(r['st'] or 0 for r in infight)),
               'cpuMax': max((r['cpu_t'] or 0) for r in rows), 'gpuMax': max((r['gpu_t'] or 0) for r in rows),
-              'pingAvg': round(sum(r['ping'] or 0 for r in rows) / len(rows)), 'pingMax': max((r['ping'] or 0) for r in rows),
+              'pingAvg': mean(r['ping'] for r in rows), 'pingMax': max((r['ping'] for r in rows if r['ping'] is not None), default=None),
               'lossMax': max((r['loss'] or 0) for r in rows),
-              'series': [[round(r['t']), round(r['fps'] or 0), int(r['st'] or 0), round(r['ping'] or 0)] for r in rows[::2]]}
+              'series': [[round(r['t']), round(r['fps'] or 0), int(r['st'] or 0), round(r['ping'] or 0)] for r in rows]}
         if death:
             bd = win(death['t'] - 15, death['t'])
-            if bd:
+            if bd and death['t'] - bd[-1]['t'] <= 1:
                 pd['beforeDeath'] = {'minFps': round(min(r['fps'] or 0 for r in bd)), 'st': int(sum(r['st'] or 0 for r in bd)),
-                                     'pingMax': max(r['ping'] or 0 for r in bd), 'lossMax': max(r['loss'] or 0 for r in bd),
+                                     'pingMax': max((r['ping'] for r in bd if r['ping'] is not None), default=None), 'lossMax': max(r['loss'] or 0 for r in bd),
                                      'cpuT': max(r['cpu_t'] or 0 for r in bd)}
         rep['perf'] = pd
 
@@ -191,12 +204,12 @@ def coach_report(events, m, data):
             tip(('bad', f"Ölümünden önceki 15 saniyede {b['st']} takılma oldu, en düşük FPS {b['minFps']}. "
                         + ('Sebep işlemci ısınması olabilir ({}°C).'.format(b['cpuT']) if b['cpuT'] >= LIM['hot'] else
                            'Analiz sekmesindeki takılma kaydına bak.')))
-        if b['lossMax'] >= 5 or b['pingMax'] >= max(80, pdd['pingAvg'] * 2):
-            tip(('bad', f"Ölümünden önce ağ bozuldu: ping {b['pingMax']:.0f} ms" + (f", paket kaybı %{b['lossMax']:.0f}" if b['lossMax'] else '') + ". "
-                        'Oyunda geri ışınlanma ve gecikmeli vuruş yapar.'))
+        if b['lossMax'] >= 5 or (b['pingMax'] is not None and b['pingMax'] >= max(80, pdd['pingAvg'] * 2)):
+            ping = f"{b['pingMax']:.0f} ms" if b['pingMax'] is not None else 'ölçülemedi'
+            tip(('bad', f"Ölüm öncesinde genel ağ ölçümü · ping {ping} · en yüksek paket kaybı %{b['lossMax']:.0f}."))
     if pdd and pdd['fightFps'] and pdd['avg'] and pdd['fightFps'] < pdd['avg'] * 0.75:
-        tip(('warn', f"Çatışmalarda FPS ortalaması {pdd['fightFps']}, maç ortalaması {pdd['avg']}. Duman ve patlamalar FPS'yi "
-                     "düşürüyor: Efektler'i Çok Düşük tut."))
+        tip(('warn', f"Çatışmalarda FPS ortalaması {pdd['fightFps']}, maç ortalaması {pdd['avg']}. Efektleri bir kademe "
+                     "azaltıp benzer bir sahnede tekrar ölç."))
     if pdd and pdd['fightSt'] >= 3:
         tip(('warn', f"Çatışma anlarında toplam {pdd['fightSt']} takılma oldu."))
     if rep['blueDmg'] >= 15:
@@ -225,8 +238,7 @@ def coach_report(events, m, data):
     if rep['rank'] and rep['rank'] <= 10:
         good(f"İlk 10'a girdin (#{rep['rank']}).")
     if pdd and pdd['st'] == 0:
-        good(f"Maç boyunca hiç takılma olmadı (ortalama {pdd['avg']} FPS).")
+        good(f"Kaydedilen bölümde takılma olmadı (ortalama {pdd['avg']} FPS).")
     if not pdd:
-        tip(('info', 'Bu maçın performans kaydı yok (program kapalıydı ya da eski sürümdü). '
-                     'Sonraki maçlarda FPS, takılma ve ping çatışma/ölüm anlarıyla eşleştirilecek.'))
+        tip(('info', 'Performans özeti için en az 30 geçerli ölçüm gerekli.'))
     return rep

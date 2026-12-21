@@ -1,5 +1,6 @@
 # Uygulama
 import ctypes
+from collections import deque
 import datetime
 import logging
 import os
@@ -96,6 +97,7 @@ class App(LiveView, AnalysisView, HardwareView, ProgressView, ReplayView, TaskVi
         self.usage = AppUsage()
         self.last_sample = self.last_usage = -10.0
         self.session = SessionStats()
+        self.recent_perf = deque(maxlen=120)
         self.stut = 0
         self.start = None
         self.game_pid = None
@@ -287,6 +289,11 @@ class App(LiveView, AnalysisView, HardwareView, ProgressView, ReplayView, TaskVi
             t.tag_config('h', font=(F_UI, 11, 'bold'))
             return t
 
+        profile_bar = tk.Frame(self.f_set, bg=self.BG)
+        profile_bar.pack(fill='x', padx=12, pady=(6, 0))
+        btn(profile_bar, 'Donanım profilleri', self.open_profiles, '#0369a1').pack(side='left')
+        tk.Label(profile_bar, text='Grafik ayarlarını kaydet, karşılaştır ve oyun kapalıyken uygula.',
+                 bg=self.BG, fg=C_SUB, font=(F_UI, 9)).pack(side='left', padx=10)
         self.txt = textbox(self.f_set)
         bb = tk.Frame(self.f_set, bg=self.BG); bb.pack(fill='x', padx=12, pady=(0, 8))
         btn(bb, '↻  Tekrar kontrol et', self.run_check).pack(side='left')

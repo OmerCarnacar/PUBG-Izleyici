@@ -72,6 +72,8 @@ class Monitor:
 
     def update(self):
         game = self.game_running()
+        if game and not self.prev_game:
+            self.recent_perf.clear()
         if self.prev_game and not game:
             self.game_end = time.time()
             self.root.after(7000, self.auto_apply)
@@ -228,6 +230,7 @@ class Monitor:
 
         # Kayıt
         if ft:
+            self.recent_perf.append(dict(fps=fps, st=st, bound=bound, core=core_max, gpu=g_load))
             self.session.add(cpu=cpu_t, gpu=g_t, hotspot=hs, vram=vram, free=ram_free, core=core_max,
                              bound=bound, network=n, stalls=st, limits=LIM)
             self.csv.write(','.join(map(str, [datetime.datetime.now().strftime('%H:%M:%S'), round(fps), round(low1), st,

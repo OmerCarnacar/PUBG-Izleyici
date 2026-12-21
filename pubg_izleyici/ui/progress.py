@@ -67,7 +67,7 @@ class ProgressView:
 
     def pg_stale(self):
         """Sekme açılınca kendiliğinden yenilensin mi: yeni maç bittiyse ya da son analiz 1 saatten eskiyse."""
-        old = not (getattr(self, 'pg_an', None) or {}).get('guide')
+        old = not (getattr(self, 'pg_an', None) or {}).get('development')
         return bool(load_cfg().get('api')) and not self.pg_busy and (self.pg_dirty or old or time.time() - self.pg_time > 3600)
 
     def pg_status(self, text, frac=None, col=C_SUB):
@@ -167,6 +167,8 @@ class ProgressView:
                 for i, t_ in enumerate(gd['week']):
                     tk.Label(wk, text=f'{i + 1}.  {t_}', bg=mix(sb, C_ACC, 0.14), fg=C_ACC, font=(F_UI, 9, 'bold'),
                              padx=10, pady=3).pack(side='left', padx=(8, 0))
+        if an.get('development'):
+            self.render_development(B, an['development'])
         if an['focus']:
             head('BU HAFTA NEYE ÇALIŞMALISIN', 10)
         else:
@@ -228,3 +230,53 @@ class ProgressView:
                      bg=C_BG, fg=C_OK if s['better'] else C_WARN, font=(F_UI, 10), anchor='w').pack(fill='x')
         tk.Label(B, text='Silahlar, ölüm sebepleri, oturumlar ve maç maç gidişat için "Ayrıntılı rapor".', bg=C_BG, fg=C_SUB,
                  font=(F_UI, 9), anchor='w').pack(fill='x', pady=(12, 0))
+
+    def render_development(self, parent, sections):
+        panel = tk.Frame(parent, bg=C_CARD)
+        panel.pack(fill='x', pady=8)
+        tabs = tk.Frame(panel, bg=C_CARD)
+        tabs.pack(fill='x', padx=8, pady=8)
+        body = tk.Frame(panel, bg=C_CARD)
+        body.pack(fill='x', padx=12, pady=(0, 10))
+        buttons = []
+
+        def select(i):
+            for widget in body.winfo_children():
+                widget.destroy()
+            for index, button in enumerate(buttons):
+                button.config(fg=C_BG if index == i else C_SUB, bg=C_ACC if index == i else C_CARD)
+            block = sections[i]
+            for j in range(max(len(b['cols']) for b in sections)):
+                body.columnconfigure(j, weight=int(j < len(block['cols'])))
+            for r, values in enumerate([block['cols'], *block['rows'][:8]]):
+                for j, value in enumerate(values):
+                    text = '—' if value is None else str(value)
+                    color = C_SUB if not r else C_TXT
+                    if r and i == 0 and j == 3 and value is not None:
+                        color = C_OK if value > 0 else C_BAD if value < 0 else C_TXT
+                        text = f'{value:+g}'
+                    if i == 0 and r and j in (1, 2) and value is not None:
+                        peak = max(values[1] or 0, values[2] or 0, 1)
+                        cell = tk.Frame(body, bg=C_CARD)
+                        cell.grid(row=r, column=j, sticky='ew', padx=6, pady=2)
+                        tk.Label(cell, text=f'{value:g}', width=7, anchor='e', font=(F_UI, 9), bg=C_CARD, fg=C_TXT).pack(side='right')
+                        bar = tk.Frame(cell, bg=C_LINE, height=px(6), width=px(75))
+                        bar.pack(side='left', fill='x', expand=True)
+                        tk.Frame(bar, bg=C_ACC if j == 1 else C_SUB).place(relwidth=value / peak, relheight=1)
+                        continue
+                    tk.Label(body, text=text, fg=color, bg=C_CARD, font=(F_UI, 9, 'bold' if not r else 'normal'),
+                             anchor='w' if not j else 'e').grid(row=r, column=j, sticky='ew', padx=5, pady=2)
+            note = block['note']
+            if not block['rows']:
+                note = 'Bu dönem için veri yok. ' + note
+            if len(block['rows']) > 8:
+                note += ' Tüm satırlar ayrıntılı raporda.'
+            tk.Label(body, text=note, fg=C_SUB, bg=C_CARD, wraplength=px(800), justify='left',
+                     font=(F_UI, 9)).grid(row=10, column=0, columnspan=len(block['cols']), sticky='w', padx=5, pady=5)
+
+        for i, block in enumerate(sections):
+            btn = tk.Button(tabs, text=block['title'], command=lambda i=i: select(i), relief='flat', bd=0,
+                            font=(F_UI, 10, 'bold'), padx=12, pady=5, cursor='hand2')
+            btn.pack(side='left', padx=2)
+            buttons.append(btn)
+        select(0)

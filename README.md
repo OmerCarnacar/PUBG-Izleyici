@@ -28,16 +28,28 @@ pubg_izleyici/
   monitor.py  reports.py    ölçüm döngüsü ve oturum raporları
   jobs.py                  arka plan işleri ve arayüz sonuç kuyruğu
   history.py  storage.py    SQLite geçmişi, dosya yazma ve anahtar koruması
-  recovery.py              önerilen ayarları yedekleme ve geri alma
+  recovery.py  profiles.py  ayarları yedekleme, geri alma ve donanım profilleri
   hardware.py              donanım bilgisi, ayar kontrolü ve önerilerin uygulanması
   hwtest.py  voice.py      donanım testi · takım sesi ayarları
   updater.py  winutil.py   otomatik güncelleme · kayıt defteri / INI yardımcıları
   winopt.py                Windows optimizasyonu (kontrol + yönetici izniyle uygulama)
   startup.py               başlangıç programları (listele, etkisini tahmin et, kapat / aç)
   sensors/                 runtime (kare, oturum ve kaynak ölçümleri), presentmon, pdh (Windows sayaçları), nativegpu (ADL/NVML), sharedmem, net, procs
-  pubg/                    api (resmî API), replay (tekrar), coach (koç raporu), heatmap (ısı haritası), progress (gelişim), streams (yayıncılar)
+  pubg/                    api (resmî API), replay (tekrar), coach (koç raporu), insights (haftalık gelişim ve olay eşleştirme), heatmap (ısı haritası), progress (gelişim), streams (yayıncılar)
   ui/                      sekme modülleri, widgets (arayüz parçaları), taskman (Windows sayaçları ve grafikler)
 ```
+
+## v1.19.0 — Oyuncu gelişimi ve performans
+
+- **Gelişim → Haftalık gelişim** yerel tarihe göre bugün dahil son 7 günü önceki 7 günle karşılaştırır. Hasar, öldürme, yaklaşık isabet, sonuçlanan çatışmalarda galibiyet ve ilk 10 oranı ayrı gösterilir. Her satırın çubukları kendi içinde ölçeklenir.
+- **Gelişim → Haritaya göre performans** son 50 maçta harita başına hasarı, ortalama FPS’yi, çatışma FPS’sini ve dakikadaki takılmayı gösterir. Ölçülen maç sayısını kontrol ederek sonuçları değerlendir.
+- **Gelişim → Silah gelişimi** isabet sayısını, kafa vuruşu oranını ve silahla isabet kaydedilen maç başına hasarı gösterir. İki dönemin hasar ortalamaları yan yanadır. Tüm satırlar Ayrıntılı rapor içinde bulunur.
+- **Maç Tekrarı → Koç raporu** içindeki olaylardan birini seçerek üç saniye öncesine git. İniş, çatışma, devirme, devrilme, öldürme ve ölüm için en yakın ölçüm en fazla bir saniye uzakta olabilir. En düşük FPS ve takılma sayısı üç saniye öncesinden bir saniye sonrasına kadarki kayıtlardan gelir. Ölüm sonrasındaki seyirci verileri hesaba katılmaz. Ping, genel ağ bağlantısına aittir.
+- **Analiz** son 120 ölçümde FPS’nin medyandan en az %25 aşağıya düştüğü anlarda GPU yükü, CPU veya oyun motoru, FPS sınırı ve belirsiz durumları sayar. Maç raporunda aynı inceleme kaydedilen oyun süresini kapsar. Bu belirtiler kesin bir neden göstermez.
+- **Analiz → Ayar karşılaştır** iki 60 saniyelik testin ortalama FPS, %1 ve %0,1 düşük FPS, takılma, işlemci ve ekran kartı sıcaklıklarını kayıtlı grafik ayarlarıyla birlikte gösterir. Karşılaştırma için aynı sahnede tek ayarı değiştirerek test yap.
+- **Ayar Kontrolü → Donanım profilleri** ekran kartı belleğine göre Dengeli ve Performans seçenekleri sunar. Mevcut yedi grafik kalite ayarını ad vererek yerelde saklayabilirsin. Uygulama öncesi farkları kontrol et ve PUBG’yi kapat. Geri al son değişikliği geri yükler. Otomatik öneriler açıksa sonraki oyun kapanışında ayarların değişebilir.
+
+Gelişim için PUBG API anahtarı ve en az üç uygun maç gerekir. İlk analizde erişilebilir eski maçlar yeni ölçüler için tekrar işlenebilir. FPS ve ağ eşleştirmesi için İzleyici oyun sırasında çalışmalı. Maç performansı özeti en az 30 geçerli ölçüm gerektirir. Eksik ölçümler çizgiyle gösterilir.
 
 ## v1.18.0 — Performans ve mimari
 

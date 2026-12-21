@@ -23,12 +23,18 @@ S = 1.0  # ekran ölçeği (96 DPI = 1.0); pencere açılınca hesaplanır
 def px(v):
     return int(round(v * S))
 
-VERSION = '1.18.0'
+VERSION = '1.19.0'
 REPO = 'OmerCarnacar/PUBG-Izleyici'
 DEV = 'Ömer Çarnaçar'
 LINKEDIN = 'https://www.linkedin.com/in/omercarnacar'  # talep, öneri ve hata bildirimleri buradan
 # Her sürümde en üste eklenir; program güncellenince "Yenilikler" penceresinde gösterilir.
 CHANGES = [
+    ('1.19.0', [
+        'Gelişim sekmesinde son 7 günü önceki 7 günle karşılaştır, silah ve harita performansını incele.',
+        'Maç Tekrarı koç raporunda iniş, çatışma, devirme ve ölüm anlarını seçerek FPS ve ağ ölçümlerini gör.',
+        'Analiz sekmesinde FPS düşüşlerine eşlik eden yükleri incele ve iki 60 saniyelik testi karşılaştır.',
+        'Ayar Kontrolü altında donanımına göre grafik profilleri seç, kendi ayarlarını kaydet ve geri yükle.',
+    ]),
     ('1.18.0', [
         'Analiz sekmesinde İzleyici ana işleminin CPU ve RAM kullanımı görünür.',
         'Canlı kare süreleri tek seferde sıralanır. Uzun oturumlarda rapor için yalnızca sayaçlar ve en yüksek değerler tutulur.',

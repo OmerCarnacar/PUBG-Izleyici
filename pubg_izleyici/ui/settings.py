@@ -1,7 +1,9 @@
 import datetime
 import os
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox, simpledialog, ttk
+
+from .. import profiles
 
 from ..config import DATA, px
 from ..hardware import HW, LIM, apply_recommended, check_input, check_settings, load_cfg, load_hw, save_cfg
@@ -9,7 +11,7 @@ from ..recovery import restore
 from ..sensors.sharedmem import cpu_sensor, gpu_sensor
 from ..startup import list_startup, set_startup
 from ..winopt import apply_windows, check_windows
-from .widgets import C_ACC, C_BAD, C_BG, C_CARD, C_LINE, C_OK, C_SUB, C_TXT, C_WARN, F_UI, cbtn, mix, scroll_area, setl
+from .widgets import C_ACC, C_BAD, C_BG, C_CARD, C_LINE, C_OK, C_SUB, C_TXT, C_WARN, F_UI, cbtn, mix, scroll_area, setl, style_window
 
 
 class SettingsView:
@@ -245,7 +247,6 @@ class SettingsView:
         rec = [x for x in self.st_items if x['on'] and x['adv'] == 'kapat']
         if not rec:
             setl(self.st_state, text='Kapatılması önerilen program yok ✔', fg=C_OK); return
-        from tkinter import messagebox
         names = '\n'.join('• ' + x['name'] for x in rec)
         if messagebox.askyesno('Başlangıç', f'Bu {len(rec)} program açılışta başlamayacak (silinmez, istediğinde geri açılır):\n\n{names}'
                                + ('\n\nBazıları için yönetici izni (UAC) istenecek.' if any(x['admin'] for x in rec) else ''),
@@ -268,7 +269,6 @@ class SettingsView:
         self.bg(lambda: set_startup(changes), done)
 
     def run_winopt(self):
-        from tkinter import messagebox
         if not messagebox.askyesno('Windows optimizasyonu', 'Şunlar yapılacak (önce geri yükleme noktası oluşturulur):\n\n'
                                    '• Telemetri ve gereksiz hizmetler (harita, faks, konum, demo…) kapatılır\n'
                                    '• Reklam kimliği ve Başlat önerileri kapatılır\n'
@@ -297,7 +297,7 @@ class SettingsView:
         self.bg(lambda: apply_windows(vbs), done)
 
     def restore_settings(self):
-        if not messagebox.askyesno('Önerileri geri al', 'Son uygulamanın değiştirdiği Windows değerleri ve değiştiyse PUBG ayar dosyasının tamamı geri yüklenecek. Sonraki düzenlemeler kaybolabilir. Devam edilsin mi?'):
+        if not messagebox.askyesno('Ayarları geri al', 'Son öneri veya profil uygulamasının değiştirdiği Windows değerleri ve değiştiyse PUBG ayar dosyasının tamamı geri yüklenecek. Sonraki düzenlemeler kaybolabilir. Devam edilsin mi?'):
             return
         self.v_auto.set(0)
         if not self.toggle_auto():
@@ -327,3 +327,91 @@ class SettingsView:
                 t.config(state='disabled')
             self.run_check(then=show)
         self.bg(apply_recommended, done)
+
+    def open_profiles(self):
+        try:
+            original = profiles.current()
+            saved = profiles.saved()
+        except (ValueError, OSError) as exc:
+            messagebox.showerror('Donanım profilleri', str(exc))
+            return
+        if not HW:
+            messagebox.showinfo('Donanım profilleri', 'Donanım bilgileri henüz yükleniyor. Birkaç saniye sonra tekrar dene.')
+            return
+        win = tk.Toplevel(self.root)
+        win.title('Donanım profilleri')
+        win.configure(bg=C_BG)
+        win.transient(self.root)
+        style_window(win)
+        win.grab_set()
+        hw = HW.copy()
+        machine = profiles.machine(hw)
+        choices = {k: dict(values=v, hardware=machine) for k, v in profiles.presets(hw).items()}
+        choices.update({'Kayıt · ' + k: v for k, v in saved.items()})
+
+        def label(text, color=C_TXT):
+            widget = tk.Label(win, text=text, bg=C_BG, fg=color, font=(F_UI, 10), wraplength=px(630), justify='left', anchor='w')
+            widget.pack(fill='x', padx=18, pady=6)
+            return widget
+
+        label('Donanım profilleri   /   ' + machine, C_ACC)
+        label('Dengeli ve Performans profilleri ekran kartı belleğine göre hazırlanır. Kendi profilin için diskteki mevcut PUBG grafik ayarlarını kaydedebilirsin.', C_SUB)
+        combo = ttk.Combobox(win, values=list(choices), state='readonly', font=(F_UI, 11))
+        combo.pack(fill='x', padx=18, pady=8)
+        source = label('', C_SUB)
+        preview = label('')
+        preview.configure(bg=C_CARD, padx=12, pady=10)
+        label('Sadece listelenen kalite ayarları değişir. Ayar Kontrolü → Geri al son işlemi geri yükler.' +
+              (' Otomatik öneriler açık. Oyun kapanınca profilin üzerine yazılabilir.' if self.v_auto.get() else ''), C_WARN)
+        bar = tk.Frame(win, bg=C_BG)
+        bar.pack(fill='x', padx=18, pady=14)
+
+        def show(_=None):
+            item = choices[combo.get()]
+            source.config(text='Profil donanımı · ' + str(item.get('hardware', '—')))
+            diff = profiles.changes(original, item['values'])
+            preview.config(text='\n'.join(diff) or 'Mevcut ayarlarla fark yok.')
+            apply_btn.config(state='normal' if diff else 'disabled')
+
+        def save():
+            name = simpledialog.askstring('Profil kaydet', 'Profil adı', parent=win)
+            name = (name or '').strip()
+            if not name:
+                return
+            if len(name) > 48 or not name.isprintable():
+                messagebox.showerror('Profil adı', 'En fazla 48 yazdırılabilir karakter kullan.', parent=win)
+                return
+            key = 'Kayıt · ' + name
+            if key in choices and not messagebox.askyesno('Profili güncelle', 'Kayıtlı profil değiştirilsin mi?', parent=win):
+                return
+            try:
+                profiles.save(name, hw, original)
+            except (ValueError, OSError) as exc:
+                messagebox.showerror('Profil kaydedilemedi', str(exc), parent=win)
+                return
+            choices[key] = dict(hardware=machine, values=original)
+            combo.configure(values=list(choices))
+            combo.set(key)
+            show()
+
+        def apply():
+            item = choices[combo.get()]
+            warn = 'Profil başka bir donanımda kaydedilmiş.\n' if item.get('hardware') != machine else ''
+            if not messagebox.askyesno('Grafik profilini uygula', warn + 'Gösterilen değişiklikler yedek alınarak uygulansın mı?', parent=win):
+                return
+            win.destroy()
+
+            def done(_, err):
+                if err:
+                    messagebox.showerror('Profil uygulanamadı', str(err))
+                else:
+                    self.run_check()
+                    messagebox.showinfo('Profil uygulandı', 'Sonucu karşılaştırmak için aynı sahnede 60 saniyelik testi tekrarla.')
+            self.bg(lambda: profiles.apply_profile(item['values'], original), done)
+
+        cbtn(bar, 'Mevcut ayarları kaydet', save, C_ACC, solid=False).pack(side='left')
+        apply_btn = cbtn(bar, 'Profili uygula', apply, C_ACC)
+        apply_btn.pack(side='right')
+        combo.bind('<<ComboboxSelected>>', show)
+        combo.current(0)
+        show()

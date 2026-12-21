@@ -67,10 +67,16 @@ def fetch_account(key, name=''):
 
 def gfx_snapshot():
     d = read_ini() or {}
+    if not d:
+        return 'Grafik ayarları okunamadı'
     short = {'sg.ViewDistanceQuality': 'Görüş', 'sg.ShadowQuality': 'Gölge', 'sg.PostProcessQuality': 'İşlem',
              'sg.EffectsQuality': 'Efekt', 'sg.FoliageQuality': 'Yeşil', 'sg.TextureQuality': 'Doku',
              'sg.AntiAliasingQuality': 'AA'}
     ab = {0: 'ÇD', 1: 'D', 2: 'O', 3: 'Y', 4: 'U'}
     parts = [f"{v} {ab.get(int(num(d.get(k), -1)), '?')}" for k, v in short.items() if k in d]
     api = d.get('GraphicsAPI', 'DX11')
+    for key, label in [('sg.ResolutionQuality', 'Ölçek'), ('InGameCustomFrameRateLimit', 'Özel sınır')]:
+        value = num(d.get(key))
+        if value is not None:
+            parts.append(f'{label} {value:g}')
     return ' '.join(parts) + f' · {api}'

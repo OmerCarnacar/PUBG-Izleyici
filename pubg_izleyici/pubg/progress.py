@@ -6,12 +6,13 @@ import os
 
 from ..config import DATA
 from .coach import coach_report
+from .insights import development
 from .heatmap import HEATDIR, heat_point
 from .replay import MAP_INFO, MODE_TR, _ts, http_bytes, match_summary, recent_matches, replay_data, weapon_names
 
 PROGDIR = os.path.join(DATA, 'gelisim')
 LAST = os.path.join(PROGDIR, 'son_analiz.json')
-PV = 2  # profil biçimi; hesaplama değişince artırılır, eski profiller yeniden hesaplanır
+PV = 3  # profil biçimi; hesaplama değişince artırılır, eski profiller yeniden hesaplanır
 
 
 # ---------------- Bir maçın profili ----------------
@@ -103,7 +104,7 @@ def match_profile(m, events):
             'lost': sum(w['res'] == 'lost' for w in fw), 'first': fw[0]['res'] if fw else None,
             'firstInit': fw[0]['init'] if fw else None, 'firstT': round(fw[0]['a']) if fw else None,
             'weapons': [{'w': w['w'], 'hits': w['hits'], 'dmg': round(w['dmg']), 'hs': w['hs']} for w in rep['weapons']],
-            'perf': {'avg': pf['avg'], 'fightFps': pf['fightFps'], 'st': pf['st'], 'fightSt': pf['fightSt']} if pf else None}
+            'perf': {'samples': pf['samples'], 'fpsSum': pf['fpsSum'], 'avg': pf['avg'], 'fightFps': pf['fightFps'], 'st': pf['st'], 'fightSt': pf['fightSt']} if pf else None}
 
 
 def _usable(m):
@@ -122,7 +123,8 @@ def progress_collect(key, name='', limit=60, progress=None):
     for mid in ids:
         try:
             with open(os.path.join(PROGDIR, mid + '.json'), encoding='utf-8') as f:
-                if json.load(f).get('v') == PV:
+                cached = json.load(f)
+                if cached.get('v') == PV and cached.get('aid') == aid:
                     continue
         except Exception:
             pass
@@ -152,7 +154,7 @@ def progress_collect(key, name='', limit=60, progress=None):
                 p = json.load(f)
         except Exception:
             continue
-        if p.get('aid') == aid and not p.get('skip') and p.get('v') == PV:
+        if p.get('aid') == aid and not p.get('skip') and p.get('v') in (2, PV):
             profs.append(p)
     profs.sort(key=lambda p: p['date'], reverse=True)
     return nm, profs
@@ -508,7 +510,7 @@ def progress_analysis(nm, ps):
     first = min((p['date'] for p in ps), default='')
     kl = sorted(({'w': k, 'n': n} for k, n in killers.items()), key=lambda x: -x['n'])[:6]
     guide = play_guide(ps[:50], allv, cur, prev, causes, kl, weapons[:8], ses, focus)
-    return {'guide': guide, 'name': nm, 'n': len(ps), 'since': first[:10], 'recentN': len(recent), 'olderN': len(older), 'focus': focus,
+    return {'development': development(ps, MAP_INFO), 'guide': guide, 'name': nm, 'n': len(ps), 'since': first[:10], 'recentN': len(recent), 'olderN': len(older), 'focus': focus,
             'strengths': strengths, 'metrics': metrics, 'causes': causes,
             'killers': sorted(({'w': k, 'n': n} for k, n in killers.items()), key=lambda x: -x['n'])[:6],
             'weapons': [{'w': w['w'], 'n': w['n'], 'dmg': w['dmg'], 'hits': w['hits'], 'hsPct': _pct(w['hs'], w['hits'])}
@@ -605,6 +607,7 @@ canvas{width:100%;height:170px;display:block}
 <header><div class="logo">PUBG</div><h1>Gelişim Raporu</h1><div class="s" id="sub"></div></header>
 <main>
   <div class="sum" id="sum" hidden></div>
+  <section id="development"></section>
   <h2>Bu hafta neye çalışmalısın<span class="s">En çok geride olduğun 3 alan, sırayla</span></h2>
   <div class="focus" id="focus"></div>
   <div id="gwrap" hidden><h2>Nasıl oynamalısın<span class="s">Maçlarından çıkan oyun planı</span></h2>
@@ -640,6 +643,27 @@ const D = __DATA__;
 const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const U = (v, u) => v == null ? '—' : u === '#' ? '#' + v : u === '%' ? '%' + v : u === 'x' ? v + 'x' : u === 'dk' ? v + ' dk' : String(v);
 $('sub').textContent = `${D.name} · ${D.n} maç (${D.since} tarihinden beri) · ${D.made}`;
+for (const block of D.development || []) {
+  const section = document.createElement('section');
+  const cells = row => row.map(v => '<td>' + esc(v == null ? '—' : v) + '</td>').join('');
+  section.innerHTML = '<h2>' + esc(block.title) + '</h2><div style="overflow:auto"><table><thead><tr>' +
+    block.cols.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>' +
+    block.rows.map(row => '<tr>' + cells(row) + '</tr>').join('') + '</tbody></table></div>' +
+    '<div class="note">' + (block.rows.length ? '' : 'Bu dönem için veri yok. ') + esc(block.note) + '</div>';
+  if (block === D.development[0]) {
+    section.querySelectorAll('tbody tr').forEach((row, index) => {
+      const values = block.rows[index], peak = Math.max(values[1] || 0, values[2] || 0, 1);
+      for (const j of [1, 2]) {
+        if (values[j] == null) continue;
+        const bar = document.createElement('div');
+        bar.style.cssText = 'height:5px;margin-top:5px;border-radius:4px;background:' +
+          (j === 1 ? 'var(--acc)' : 'var(--sub)') + ';width:' + (100 * values[j] / peak) + '%';
+        row.cells[j].appendChild(bar);
+      }
+    });
+  }
+  $('development').appendChild(section);
+}
 $('focus').innerHTML = D.focus.length ? D.focus.map((f, i) => `<div class="fc"><div class="no">Odak ${i + 1}</div><h3>${esc(f.title)}</h3>
   <div class="why">${esc(f.why)}</div><ol>${f.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
   ${f.goal ? `<div class="goal">Hedef: ${esc(f.goal)}</div>` : ''}</div>`).join('')

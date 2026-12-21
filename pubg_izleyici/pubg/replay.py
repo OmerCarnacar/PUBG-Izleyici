@@ -681,13 +681,38 @@ function renderReport() {
   h += '<div class="sec">Bilgisayar performansı (bu maç)</div>';
   if (P2) {
     h += '<div class="rgrid">' + card(P2.avg, 'Ort. FPS') + card(P2.fightFps == null ? '—' : P2.fightFps, 'Çatışmada FPS') + card(P2.st, 'Takılma') +
-      card(P2.pingAvg + ' ms', 'Ort. ping') + card(P2.cpuMax ? P2.cpuMax + '°' : '—', 'En sıcak CPU') + card(P2.gpuMax ? P2.gpuMax + '°' : '—', 'En sıcak GPU') + '</div>' +
+      card(P2.pingAvg == null ? '—' : P2.pingAvg + ' ms', 'Ort. ping') + card(P2.cpuMax ? P2.cpuMax + '°' : '—', 'En sıcak CPU') + card(P2.gpuMax ? P2.gpuMax + '°' : '—', 'En sıcak GPU') + '</div>' +
       '<canvas id="chart"></canvas><div class="legend"><i style="background:#38bdf8"></i>FPS<i style="background:rgba(255,200,69,.6);height:8px"></i>çatışma<i style="background:#f87171"></i>takılma / ölüm · tıkla: o ana git</div>';
     if (P2.beforeDeath) { const b = P2.beforeDeath;
-      h += `<div class="tipr ${b.st >= 2 || b.lossMax >= 5 ? 'bad' : 'info'}" style="margin-top:6px"><span class="i">◷</span><span>Ölümünden önceki 15 sn: en düşük FPS ${b.minFps}, ${b.st} takılma, en yüksek ping ${Math.round(b.pingMax)} ms${b.lossMax ? ', kayıp %' + Math.round(b.lossMax) : ''}</span></div>`; }
-  } else h += '<div class="tipr info"><span class="i">ℹ</span><span>Bu maçta program çalışmıyordu ya da eski sürümdü; performans kaydı yok. Sonraki maçlarda FPS, takılma ve ping çatışma ve ölüm anlarıyla eşleştirilecek.</span></div>';
+      h += `<div class="tipr ${b.st >= 2 || b.lossMax >= 5 ? 'bad' : 'info'}" style="margin-top:6px"><span class="i">◷</span><span>Ölümünden önceki 15 sn: en düşük FPS ${b.minFps}, ${b.st} takılma, en yüksek ping ${b.pingMax == null ? '—' : Math.round(b.pingMax) + ' ms'}${b.lossMax ? ', kayıp %' + Math.round(b.lossMax) : ''}</span></div>`; }
+  } else h += '<div class="tipr info"><span class="i">ℹ</span><span>Maç özeti için en az 30 saniyelik ölçüm gerekli. Kayıtlı anları aşağıda görebilirsin.</span></div>';
   el.innerHTML = h;
   if (P2) drawChart();
+  const label = (text, cls) => {
+    const line = document.createElement('div');
+    line.className = cls;
+    line.textContent = text;
+    el.appendChild(line);
+  };
+  label('FPS düşüşü ve darboğaz', 'sec');
+  label(RP.diagnosis, 'tipr info');
+  if (!RP.timeline?.length) return;
+  label('Maç anları · izlemek için seç', 'sec');
+  label('En yakın ölçüm (±1 sn). Minimum FPS ve takılma, olaydan 3 sn önce ile 1 sn sonrası arasındadır. Ping genel ağ ölçümüdür. Eşzamanlılık tek başına neden göstermez.', 'tipr info');
+  const metric = (n, unit) => n == null ? '—' : Math.round(n) + unit;
+  for (const a of RP.timeline) {
+    const btn = document.createElement('button');
+    btn.style.cssText = 'display:block;width:100%;white-space:normal;text-align:left;margin:5px 0;padding:9px;line-height:1.6;cursor:pointer;height:auto';
+    const title = document.createElement('b');
+    title.textContent = '▶ ' + fmt(a.t) + ' · ' + a.kind;
+    btn.append(title, document.createElement('br'));
+    btn.append(a.fps == null ? 'Yakın ölçüm yok' : [
+      metric(a.fps, ' FPS'), 'min ' + a.minimum, a.stalls + ' takılma', metric(a.ping, ' ms'),
+      'kayıp ' + metric(a.loss, '%'), 'CPU ' + metric(a.cpu, '%'), 'GPU ' + metric(a.gpu, '%')
+    ].join(' · '));
+    btn.onclick = () => goTo(Math.max(0, a.t - 3), true);
+    el.appendChild(btn);
+  }
 }
 function drawChart() {
   const c = $('chart'); if (!c || !c.clientWidth) return;
@@ -696,7 +721,7 @@ function drawChart() {
   const S = RP.perf.series; if (!S.length) return;
   const max = Math.max(...S.map(s => s[1])) * 1.1 || 1, X = t => t / D.dur * w, Y = f => h - 6 - f / max * (h - 16);
   g.fillStyle = 'rgba(255,200,69,.18)'; for (const f of RP.fights) g.fillRect(X(f[0] - 2), 0, Math.max(3, X(f[1] + 2) - X(f[0] - 2)), h);
-  g.beginPath(); S.forEach((s, i) => i ? g.lineTo(X(s[0]), Y(s[1])) : g.moveTo(X(s[0]), Y(s[1])));
+  g.beginPath(); S.forEach((s, i) => i && s[0] - S[i-1][0] <= 3 ? g.lineTo(X(s[0]), Y(s[1])) : g.moveTo(X(s[0]), Y(s[1])));
   g.strokeStyle = '#38bdf8'; g.lineWidth = 1.5; g.stroke();
   g.fillStyle = '#f87171'; for (const s of S) if (s[2]) g.fillRect(X(s[0]) - 1, h - 10, 2, 8);
   if (RP.death) { g.fillStyle = '#f87171'; g.fillRect(X(RP.death.t) - 1, 0, 2, h); }

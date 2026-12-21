@@ -1,8 +1,11 @@
-# v1.18.0 — Performans ve mimari
+# v1.19.0 — Oyuncu gelişimi ve performans
 
-- Analiz sekmesi İzleyici ana işleminin CPU ve RAM kullanımını iki saniyede bir gösterir. CPU yüzdesi tüm mantıksal işlemcilerin toplamına göredir. PresentMon ayrı bir işlemdir ve bu değerlere dahil değildir.
-- Oyun veya test açıkken saniyelik sensör ölçümü sürer. Pencere küçültüldüğünde oyun ve test kapalıysa donanım ve ağ ölçüm aralığı beş saniyeye çıkar.
-- Son on ölçümün kare süreleri tek seferde sıralanır. Gizli Canlı sekmesinin grafiklerini çizmeden üst bilgi çubuğu güncellenir.
-- Oturum raporu, her saniyenin verisini bellekte tutmak yerine toplamları ve en yüksek değerleri kullanır. Saniyelik CSV kayıtları korunur.
-- Son 200 oturum ve test sonucu SQLite’ta saklanır. İlk açılışta geçerli kayıtlar gecmis.json dosyasından gecmis.sqlite3 veritabanına aktarılır. Eski dosya korunur.
-- Arka plan işleri üç çalışanlı ortak bir kuyrukta yürür. Sekmeler, ölçüm döngüsü ve raporlar ayrı modüllere taşındı.
+- **Gelişim → Haftalık gelişim** yerel tarihe göre bugün dahil son 7 günü önceki 7 günle karşılaştırır. Hasar, öldürme, yaklaşık isabet, sonuçlanan çatışmalarda galibiyet ve ilk 10 oranı ayrı gösterilir. Her satırın çubukları kendi içinde ölçeklenir.
+- **Gelişim → Haritaya göre performans** son 50 maçta harita başına hasarı, ortalama FPS’yi, çatışma FPS’sini ve dakikadaki takılmayı gösterir. Ölçülen maç sayısını kontrol ederek sonuçları değerlendir.
+- **Gelişim → Silah gelişimi** isabet sayısını, kafa vuruşu oranını ve silahla isabet kaydedilen maç başına hasarı gösterir. İki dönemin hasar ortalamaları yan yanadır. Tüm satırlar Ayrıntılı rapor içinde bulunur.
+- **Maç Tekrarı → Koç raporu** içindeki olaylardan birini seçerek üç saniye öncesine git. İniş, çatışma, devirme, devrilme, öldürme ve ölüm için en yakın ölçüm en fazla bir saniye uzakta olabilir. En düşük FPS ve takılma sayısı üç saniye öncesinden bir saniye sonrasına kadarki kayıtlardan gelir. Ölüm sonrasındaki seyirci verileri hesaba katılmaz. Ping, genel ağ bağlantısına aittir.
+- **Analiz** son 120 ölçümde FPS’nin medyandan en az %25 aşağıya düştüğü anlarda GPU yükü, CPU veya oyun motoru, FPS sınırı ve belirsiz durumları sayar. Maç raporunda aynı inceleme kaydedilen oyun süresini kapsar. Bu belirtiler kesin bir neden göstermez.
+- **Analiz → Ayar karşılaştır** iki 60 saniyelik testin ortalama FPS, %1 ve %0,1 düşük FPS, takılma, işlemci ve ekran kartı sıcaklıklarını kayıtlı grafik ayarlarıyla birlikte gösterir. Karşılaştırma için aynı sahnede tek ayarı değiştirerek test yap.
+- **Ayar Kontrolü → Donanım profilleri** ekran kartı belleğine göre Dengeli ve Performans seçenekleri sunar. Mevcut yedi grafik kalite ayarını ad vererek yerelde saklayabilirsin. Uygulama öncesi farkları kontrol et ve PUBG’yi kapat. Geri al son değişikliği geri yükler. Otomatik öneriler açıksa sonraki oyun kapanışında ayarların değişebilir.
+
+Gelişim için PUBG API anahtarı ve en az üç uygun maç gerekir. İlk analizde erişilebilir eski maçlar yeni ölçüler için tekrar işlenebilir. FPS ve ağ eşleştirmesi için İzleyici oyun sırasında çalışmalı. Maç performansı özeti en az 30 geçerli ölçüm gerektirir. Eksik ölçümler çizgiyle gösterilir.
