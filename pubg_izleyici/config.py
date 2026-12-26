@@ -23,12 +23,21 @@ S = 1.0  # ekran ölçeği (96 DPI = 1.0); pencere açılınca hesaplanır
 def px(v):
     return int(round(v * S))
 
-VERSION = '1.20.0'
+VERSION = '1.20.1'
 REPO = 'OmerCarnacar/PUBG-Izleyici'
 DEV = 'Ömer Çarnaçar'
 LINKEDIN = 'https://www.linkedin.com/in/omercarnacar'  # talep, öneri ve hata bildirimleri buradan
 # Her sürümde en üste eklenir; program güncellenince "Yenilikler" penceresinde gösterilir.
 CHANGES = [
+    ('1.20.1', [
+        'Düzeltildi: yayıncı taramasında eski sürümden kalan yanlış isimler artık gösterilmiyor; "Yayıncılar" ile maçlar yeniden taranır',
+        'Düzeltildi: yeni biten maçlar ve bağlantı hatası yaşanan maçlar "yayıncı yok" diye kalıcı kaydedilmiyor, sonraki taramada yeniden bakılıyor',
+        'Düzeltildi: bozuk bir tarama dosyası maç listesinin açılmasını engellemiyor; doğrudan çatıştığın yayıncı iki kez yazılmıyor',
+        'Düzeltildi: maç sonu raporu, veri geç geldiğinde kaybolmuyor (5 kez denenir); uzun aradan sonraki ilk maçın raporu da geliyor',
+        'Düzeltildi: Başlangıç sekmesinde yönetici izni verilmeyince ya da işlem başarısız olunca ✔ yerine uyarı gösteriliyor',
+        'Düzeltildi: "Güncelleme alınamadı" bandı bağlantı düzelince kalkıyor; PUBG süresi her oyun açılışında baştan sayılıyor',
+        'Düzeltildi: geri yükleme noktası Windows tarafından atlanırsa oluşturuldu denmiyor; kullanıcı adında kesme işareti olan bilgisayarlarda Windows ayarları çalışıyor',
+    ]),
     ('1.20.0', [
         'Kararlılık: canlı ölçüm döngüsü, maç sonu koç raporu ve önerilen ayarları uygulama küçük, ayrı parçalara bölündü; davranış aynı kaldı',
         'Gerçek maçlarla ve PUBG ayar dosyasının kopyalarıyla eski ve yeni sonuçların birebir aynı olduğu doğrulandı',

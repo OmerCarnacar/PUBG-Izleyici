@@ -47,6 +47,11 @@ def reg(root, path, name):
         return None
 
 
+def psq(text):
+    """PowerShell'in tek tırnaklı metni için kaçış (ör. O'Neil adlı kullanıcının klasörü)."""
+    return str(text).replace("'", "''")
+
+
 def ps(cmd, timeout=25):
     try:
         return subprocess.run(['powershell.exe', '-NoProfile', '-Command',

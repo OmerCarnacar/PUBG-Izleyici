@@ -219,6 +219,7 @@ class Monitor:
         """Oyun açıldı / kapandı geçişleri: PresentMon'u başlat, kapanınca ayarları ve bekleyen güncellemeyi uygula."""
         if game and not self.prev_game:
             self.recent_perf.clear()
+            self.start = time.time()  # süre her oyun açılışında baştan sayılır
         if self.prev_game and not game:
             self.game_end = time.time()
             self.root.after(7000, self.auto_apply)
@@ -233,8 +234,6 @@ class Monitor:
                     self.pm.start()
                 except OSError:
                     logging.exception('PresentMon başlatılamadı')
-            if self.start is None:
-                self.start = time.time()
 
     def _usage_line(self, mode, now):
         if mode == 'full' and self.cur is self.f_an and now - self.last_usage >= 2:

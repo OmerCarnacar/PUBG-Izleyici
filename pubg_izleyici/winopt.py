@@ -9,7 +9,7 @@ import time
 import winreg
 
 from .config import DATA, NOWIN
-from .winutil import powercfg, ps, reg
+from .winutil import powercfg, ps, psq, reg
 
 HKLM, HKCU = winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER
 TELEMETRY = ('DiagTrack', 'dmwappushservice')
@@ -144,8 +144,8 @@ $m+='Bellek bütünlüğü / VBS → Kapalı (yeniden başlatınca)'""" if vbs e
 $m=@()
 function K($p){{ if(-not (Test-Path $p)){{ New-Item $p -Force | Out-Null }} }}
 Enable-ComputerRestore -Drive 'C:\'
-Checkpoint-Computer -Description 'PUBG_Izleyici_Oncesi' -RestorePointType MODIFY_SETTINGS
-if($?){{ $m+="Geri yükleme noktası: PUBG_Izleyici_Oncesi" }} else {{ $m+="Geri yükleme noktası oluşturulamadı (Windows günde bir taneye izin verir)" }}
+Checkpoint-Computer -Description 'PUBG_Izleyici_Oncesi' -RestorePointType MODIFY_SETTINGS -WarningVariable uyari
+if($? -and -not $uyari){{ $m+="Geri yükleme noktası: PUBG_Izleyici_Oncesi" }} else {{ $m+="Geri yükleme noktası oluşturulamadı (Windows günde bir taneye izin verir)" }}
 foreach($h in {svcs}){{ $s=Get-Service $h; if($s -and $s.StartType -ne 'Disabled'){{ Stop-Service $h -Force; Set-Service $h -StartupType Disabled; $m+="Hizmet kapatıldı: $h" }} }}
 K 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection'; Set-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection' AllowTelemetry 0 -Type DWord
 K 'HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo'; Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo' Enabled 0 -Type DWord
@@ -165,7 +165,7 @@ $m+='USB askıya alma ve PCIe güç tasarrufu → Kapalı; hazırda bekletme →
 Get-NetAdapter -Physical | % {{ Disable-NetAdapterPowerManagement -Name $_.Name -NoRestart; Set-NetAdapterAdvancedProperty -Name $_.Name -RegistryKeyword '*EEE' -RegistryValue 0 -NoRestart; Set-NetAdapterAdvancedProperty -Name $_.Name -RegistryKeyword 'EnableGreenEthernet' -RegistryValue 0 -NoRestart }}
 $m+='Ağ kartı enerji tasarrufu → Kapalı'
 foreach($u in {apps}){{ $p=Get-AppxPackage -Name $u -AllUsers; if($p){{ $p | Remove-AppxPackage -AllUsers; $m+="Kaldırıldı: $u" }} }}{vbs_part}
-$m | ConvertTo-Json | Out-File -FilePath '{RESULT}' -Encoding utf8
+$m | ConvertTo-Json | Out-File -FilePath '{psq(RESULT)}' -Encoding utf8
 """
 
 
@@ -181,7 +181,7 @@ def apply_windows(vbs=False):
         pass
     r = subprocess.run(['powershell.exe', '-NoProfile', '-Command',
                         f"try {{ Start-Process powershell.exe -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList "
-                        f"'-NoProfile','-ExecutionPolicy','Bypass','-File','\"{path}\"' -ErrorAction Stop; 'ok' }} catch {{ 'iptal' }}"],
+                        f"'-NoProfile','-ExecutionPolicy','Bypass','-File','\"{psq(path)}\"' -ErrorAction Stop; 'ok' }} catch {{ 'iptal' }}"],
                        capture_output=True, text=True, encoding='utf-8', errors='ignore', timeout=900, creationflags=NOWIN)
     if 'iptal' in (r.stdout or ''):
         return ['Yönetici izni verilmedi, hiçbir şey değiştirilmedi.']

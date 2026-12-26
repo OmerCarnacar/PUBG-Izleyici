@@ -92,7 +92,9 @@ class ReplayView:
             except Exception:
                 pass  # PUBG Report'a ulaşılamazsa maç listesi yine gelir
             for mid, xs in load_deep().items():
-                self.rp_streams.setdefault(mid, []).extend(self.near_item(x) for x in sorted(xs, key=lambda x: x['dist']))
+                rows = self.rp_streams.setdefault(mid, [])
+                direct = {e['streamer'] for e in rows}  # doğrudan çatıştığın yayıncı ikinci kez yazılmasın
+                rows.extend(self.near_item(x) for x in sorted(xs, key=lambda x: x['dist']) if x['streamer'] not in direct)
             out = []
             for i, mid in enumerate(ids):
                 try:

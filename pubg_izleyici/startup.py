@@ -12,7 +12,7 @@ import winreg
 import psutil
 
 from .config import DATA, NOWIN
-from .winutil import ps
+from .winutil import ps, psq
 
 HKLM, HKCU = winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER
 RUN = r'Software\Microsoft\Windows\CurrentVersion\Run'
@@ -243,7 +243,7 @@ def set_startup(changes):
                 lines.append(f"if(-not (Test-Path '{key}')){{New-Item '{key}' -Force | Out-Null}}; "
                              f"Set-ItemProperty '{key}' -Name '{val}' -Value ([byte[]]({b})) -Type Binary; "
                              f"if($?){{$m+='{nm} {word}'}}else{{$m+='{nm}: yapılamadı'}}")
-        lines.append(f"$m | ConvertTo-Json | Out-File -FilePath '{RESULT}' -Encoding utf8")
+        lines.append(f"$m | ConvertTo-Json | Out-File -FilePath '{psq(RESULT)}' -Encoding utf8")
         os.makedirs(DATA, exist_ok=True)
         path = os.path.join(DATA, 'baslangic.ps1')
         with open(path, 'w', encoding='utf-8-sig') as f:
@@ -254,7 +254,7 @@ def set_startup(changes):
             pass
         r = subprocess.run(['powershell.exe', '-NoProfile', '-Command',
                             "try { Start-Process powershell.exe -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList "
-                            f"'-NoProfile','-ExecutionPolicy','Bypass','-File','\"{path}\"' -ErrorAction Stop; 'ok' }} catch {{ 'iptal' }}"],
+                            f"'-NoProfile','-ExecutionPolicy','Bypass','-File','\"{psq(path)}\"' -ErrorAction Stop; 'ok' }} catch {{ 'iptal' }}"],
                            capture_output=True, text=True, encoding='utf-8', errors='ignore', timeout=300, creationflags=NOWIN)
         if 'iptal' in (r.stdout or ''):
             msgs.append(f'{len(admin)} öğe için yönetici izni verilmedi, onlara dokunulmadı.')

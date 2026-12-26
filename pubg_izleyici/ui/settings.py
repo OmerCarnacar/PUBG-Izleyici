@@ -14,6 +14,15 @@ from ..winopt import apply_windows, check_windows
 from .widgets import C_ACC, C_BAD, C_BG, C_CARD, C_LINE, C_OK, C_SUB, C_TXT, C_WARN, F_UI, cbtn, mix, scroll_area, setl, style_window
 
 
+def startup_note(msgs, err):
+    """Başlangıç değişikliğinin sonucu (metin, renk): başarısız olanlar önce yazılır ve ✔ ile gösterilmez."""
+    if err:
+        return f'Hata: {err}', C_BAD
+    bad = [m for m in msgs if not m.endswith((' açıldı', ' kapatıldı'))]
+    ordered = bad + [m for m in msgs if m not in bad]
+    return ('⚠ ' if bad else '✔ ') + ' · '.join(ordered[:6]) + (' …' if len(ordered) > 6 else ''), C_WARN if bad else C_OK
+
+
 class SettingsView:
     def run_info(self, then=None):
         if getattr(self, 'info_busy', False):
@@ -185,7 +194,8 @@ class SettingsView:
         outer.pack(fill='both', expand=True, padx=12, pady=(0, 10))
         self.st_items, self.st_busy = [], False
 
-    def st_load(self):
+    def st_load(self, note=None):
+        """Listeyi yeniler. note: (metin, renk) verilirse liste gelince özet yerine o gösterilir."""
         if self.st_busy:
             return
         self.st_busy = True
@@ -198,6 +208,8 @@ class SettingsView:
             self.st_done = True
             self.st_items = items
             self.st_render()
+            if note:
+                setl(self.st_state, text=note[0], fg=note[1])
         self.bg(list_startup, done)
 
     def st_render(self):
@@ -262,10 +274,7 @@ class SettingsView:
 
         def done(msgs, err):
             self.st_busy = False
-            self.st_load()
-            if err or msgs:
-                self.root.after(3500, lambda: setl(self.st_state, text=('✔ ' + ' · '.join(msgs[:6]) + (' …' if len(msgs) > 6 else ''))
-                                                   if not err else f'Hata: {err}', fg=C_OK if not err else C_BAD))
+            self.st_load(note=startup_note(msgs, err))
         self.bg(lambda: set_startup(changes), done)
 
     def run_winopt(self):

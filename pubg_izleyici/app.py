@@ -361,6 +361,7 @@ class App(LiveView, AnalysisView, HardwareView, ProgressView, ReplayView, TaskVi
                 elif info:
                     self.side_status(f"★  v{info['ver']} hazır", C_ACC)
                 elif not info:
+                    self.jobs.post(self.hide_upd)  # önceki kontrolün hata bandı kalmasın
                     self.side_status(f'✔  Güncel  ·  v{VERSION}\nson kontrol {datetime.datetime.now():%H:%M}', C_OK)
             except Exception:
                 logging.exception('Güncelleme kontrolü veya indirme başarısız')
@@ -368,6 +369,10 @@ class App(LiveView, AnalysisView, HardwareView, ProgressView, ReplayView, TaskVi
                 self.side_status(f'⚠  Güncelleme kontrol edilemedi\n(internet?)  ·  v{VERSION}', C_WARN)
             if self.jobs.stop.wait(3600):
                 return
+
+    def hide_upd(self):
+        if not self.upd_new:
+            self.upd.pack_forget()
 
     def show_upd(self, text, button=False):
         if not self.upd.winfo_ismapped():
@@ -514,7 +519,7 @@ class App(LiveView, AnalysisView, HardwareView, ProgressView, ReplayView, TaskVi
             k.SetThreadPriority(ctypes.c_void_p(k.GetCurrentThread()), -2)  # THREAD_PRIORITY_LOWEST
         except Exception:
             pass
-        seen = None
+        seen, tries = None, 0
         while not self.jobs.stop.wait(120):
             c = load_cfg()
             key = c.get('api')
@@ -524,19 +529,21 @@ class App(LiveView, AnalysisView, HardwareView, ProgressView, ReplayView, TaskVi
                 aid, nm, ids = recent_matches(key, c.get('name', ''), 1)
             except Exception:
                 continue
-            if not ids:
-                continue
             if seen is None:  # ilk sorguda görülen maç, program açılmadan önce oynanmış: rapor gösterilmez
-                seen = ids[0]
+                seen = ids[0] if ids else ''  # son 14 günde maç yoksa ilk biten maç yenidir
                 continue
-            if ids[0] == seen:
+            if not ids or ids[0] == seen:
                 continue
-            seen = ids[0]
             try:
                 m = match_summary(ids[0], key, aid)
                 out, img, hd, rep = build_replay(m)
             except Exception:
+                logging.warning('Maç raporu hazırlanamadı', exc_info=True)
+                tries += 1
+                if tries >= 5:  # veri geç gelebilir: 5 kez denenir, sonra bu maç bırakılır
+                    seen, tries = ids[0], 0
                 continue
+            seen, tries = ids[0], 0
             self.jobs.post(self.show_report_band, m, out, rep)
 
     def show_report_band(self, m, out, rep):

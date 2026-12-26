@@ -1,6 +1,7 @@
 # Windows optimizasyonu, başlangıç programları, yayıncı taraması ve parçalanan fonksiyonların testleri.
 # Hiçbiri sistemi değiştirmez: kayıt defteri yazan testler sadece kendi geçici anahtarını kullanır, yönetici
 # isteyen kısımlar PowerShell çalıştırılmadan denetlenir.
+import json
 import os
 import subprocess
 import tempfile
@@ -8,11 +9,13 @@ import types
 import unittest
 import winreg
 from datetime import datetime, timedelta, timezone
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 _sandbox = tempfile.TemporaryDirectory()
 with patch.dict(os.environ, LOCALAPPDATA=_sandbox.name):
-    from pubg_izleyici import hardware, monitor, startup, winopt
+    from pubg_izleyici import app, hardware, monitor, startup, winopt
+    from pubg_izleyici.ui import settings
+    from pubg_izleyici.ui.replays import ReplayView
     from pubg_izleyici.pubg import coach, streams
 
 LIM = {'hot': 90, 'vfull': 15000, 'hz': 165, 'cap': 157}
@@ -272,6 +275,126 @@ class Streams(unittest.TestCase):
     def test_scan_without_my_track(self):
         m, events, rep = self.match()
         self.assertEqual(streams._scan_match(m, events, 'yok', rep), [])
+
+
+class StreamCache(unittest.TestCase):
+    """Derin taramanın önbelleği: eski, bozuk ve eksik sonuçlar kalıcı olmamalı."""
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        for p in (patch.object(streams, 'DEEPDIR', self.dir.name), patch.object(streams.time, 'sleep')):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def put(self, name, text):
+        with open(os.path.join(self.dir.name, name), 'w', encoding='utf-8') as f:
+            f.write(text)
+
+    def test_load_skips_old_and_broken(self):
+        self.put('a.json', json.dumps({'v': streams.DV - 1, 'found': [{'match': 'eski', 'streamer': 'yanlış'}]}))
+        self.put('b.json', '{bozuk')
+        self.put('c.json', json.dumps({'v': streams.DV, 'found': [{'match': 'yeni', 'streamer': 'doğru'}]}))
+        self.assertEqual(list(streams.load_deep()), ['yeni'])
+
+    def scan(self, http, hours_old=48, near=1):
+        date = (datetime.now(timezone.utc) - timedelta(hours=hours_old)).isoformat()[:19] + 'Z'
+
+        def fake_scan(m, events, me, rep):
+            for i in range(near):
+                rep.get(f'oyuncu{i}')
+            return []
+
+        def get(url, *a, **kw):
+            return b'[]' if url == 'tel' else http()
+        with patch.object(streams, 'http_bytes', get), patch.object(streams, '_scan_match', fake_scan), \
+                patch('pubg_izleyici.pubg.replay.recent_matches', return_value=('me', 'Ben', ['m1'])), \
+                patch('pubg_izleyici.pubg.replay.match_summary', return_value={'id': 'm1', 'tel': 'tel', 'date': date}):
+            streams.deep_scan('anahtar')
+        return os.listdir(self.dir.name)
+
+    def test_old_match_is_cached(self):
+        self.assertEqual(self.scan(lambda: b'{}'), ['m1.json'])
+
+    def test_fresh_match_is_scanned_again(self):
+        self.assertEqual(self.scan(lambda: b'{}', hours_old=2), [])
+
+    def test_network_error_is_not_cached(self):
+        self.assertEqual(self.scan(Mock(side_effect=OSError('ağ yok'))), [])
+
+    def test_site_down_stops_scan(self):
+        with self.assertRaises(ConnectionError):
+            self.scan(Mock(side_effect=OSError('ağ yok')), near=streams.FAIL_MAX)
+
+
+class MatchWatch(unittest.TestCase):
+    def watch(self, polls, build):
+        """polls: her sorguda görülen maç kimlikleri. Gösterilen raporların maç kimliklerini döndürür."""
+        w = Mock(game_pid=1)
+        w.jobs.stop.wait.side_effect = [False] * len(polls) + [True]
+        with patch.object(app, 'load_cfg', return_value={'api': 'x'}), \
+                patch.object(app, 'recent_matches', side_effect=[('a', 'Ben', ids) for ids in polls]), \
+                patch.object(app, 'match_summary', side_effect=lambda mid, *a: {'id': mid}), \
+                patch.object(app, 'build_replay', build), patch.object(app.logging, 'warning'), \
+                patch.object(app.ctypes, 'windll', Mock()):
+            app.App.match_watch(w)
+        return [c.args[1]['id'] for c in w.jobs.post.call_args_list]
+
+    def test_old_match_not_reported(self):
+        ok = Mock(return_value=('o', 'i', 0, {}))
+        self.assertEqual(self.watch([['eski'], ['eski'], ['yeni'], ['yeni']], ok), ['yeni'])
+
+    def test_first_match_after_long_break(self):
+        self.assertEqual(self.watch([[], ['ilk']], Mock(return_value=('o', 'i', 0, {}))), ['ilk'])
+
+    def test_retry_after_temporary_error(self):
+        build = Mock(side_effect=[OSError('veri yok'), ('o', 'i', 0, {})])
+        self.assertEqual(self.watch([['eski'], ['yeni'], ['yeni'], ['yeni']], build), ['yeni'])
+
+    def test_gives_up_after_five(self):
+        build = Mock(side_effect=OSError('veri yok'))
+        self.assertEqual(self.watch([['eski']] + [['yeni']] * 8, build), [])
+        self.assertEqual(build.call_count, 5)
+
+
+class Interface(unittest.TestCase):
+    def test_startup_note(self):
+        self.assertEqual(settings.startup_note(['Steam kapatıldı'], None), ('✔ Steam kapatıldı', settings.C_OK))
+        text, col = settings.startup_note(['Steam kapatıldı', '2 öğe için yönetici izni verilmedi, onlara dokunulmadı.'], None)
+        self.assertTrue(text.startswith('⚠ 2 öğe'))
+        self.assertEqual(col, settings.C_WARN)
+        self.assertEqual(settings.startup_note(['X: yapılamadı'], None)[1], settings.C_WARN)
+        self.assertEqual(settings.startup_note(None, OSError('x'))[1], settings.C_BAD)
+
+    def test_direct_streamer_not_repeated(self):
+        w = Mock(rp_busy=False)
+        w.rp_list.winfo_children.return_value = []
+        w.bg = lambda work, done: work()
+        w.near_item = lambda x: ReplayView.near_item(w, x)
+        near = [{'match': 'm', 'streamer': s, 'dist': 50, 'url': '', 'when': '', 'map': '', 'mode': ''} for s in ('A', 'B')]
+        mod = 'pubg_izleyici.ui.replays.'
+        with patch(mod + 'load_cfg', return_value={'api': 'x'}), patch(mod + 'recent_matches', return_value=('a', 'Ben', [])), \
+                patch(mod + 'streamer_encounters', return_value=[{'match': 'm', 'streamer': 'A'}]), \
+                patch(mod + 'load_deep', return_value={'m': near}):
+            ReplayView.load_matches(w)
+        self.assertEqual([e['streamer'] for e in w.rp_streams['m']], ['A', 'B'])
+
+    def test_update_error_band_hidden(self):
+        w = Mock(upd_new=None)
+        app.App.hide_upd(w)
+        w.upd.pack_forget.assert_called_once()
+        ready = Mock(upd_new='yeni.exe')
+        app.App.hide_upd(ready)
+        ready.upd.pack_forget.assert_not_called()
+
+    def test_timer_restarts_with_game(self):
+        w = Mock(prev_game=False, pending_update=False, start=1.0)
+        w.pm.exe = None
+        app.App._lifecycle(w, True)
+        self.assertGreater(w.start, 1.0)
+
+    def test_quote_in_user_folder(self):
+        with patch.object(winopt, 'RESULT', "C:\\Users\\O'Neil\\s.json"):
+            self.assertEqual(ps_parse_errors(winopt._script(False)), '')
 
 
 if __name__ == '__main__':

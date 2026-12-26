@@ -66,6 +66,8 @@ def streamer_encounters(aid, me=''):
 DEEPDIR = os.path.join(DATA, 'yayinci')
 DV = 5  # önbellek biçimi
 NEAR_M = 500  # yerdeyken bu mesafeden yakın geçen oyuncuların kayıtlarına bakılır
+FRESH_H = 24  # bu kadar saatten yeni maçlar önbelleğe yazılmaz: PUBG Report kayıtları maçtan saatler sonra gelir
+FAIL_MAX = 5  # bir maçta bu kadar hesaba ulaşılamazsa tarama durur (site kapalı)
 NEAR_MAX = 30  # maç başına en yakın bu kadar oyuncu (PUBG Report'u yormamak ve hızlı olmak için)
 
 
@@ -76,7 +78,7 @@ def _ts(s):
 class _Report:
     """PUBG Report oyuncu kayıtları; tarama boyunca önbellekli, siteyi yormamak için istekler arası kısa bekleme."""
     def __init__(self):
-        self.c, self.busy = {}, set()
+        self.c, self.busy, self.failed = {}, set(), set()
 
     def get(self, aid):
         if aid not in self.c and aid not in self.busy:
@@ -92,8 +94,18 @@ class _Report:
                     time.sleep(3)
                 except Exception:
                     time.sleep(3)
+            else:
+                self.failed.add(aid)  # ulaşılamadı: "kayıt yok" sayılmaz
             time.sleep(0.1)
         return self.c.get(aid, {})
+
+    def take_failed(self):
+        """Ulaşılamayan hesap sayısı; bunlar unutulur ki sonraki maçta yeniden sorulsun."""
+        bad, self.failed = self.failed, set()
+        for aid in bad:
+            self.c.pop(aid, None)
+            self.busy.discard(aid)
+        return len(bad)
 
 
 def _scan_match(m, events, me, rep):
@@ -166,6 +178,23 @@ def _scan_match(m, events, me, rep):
     return out
 
 
+def _read_cache(path):
+    """Taranmış maçın sonuçları; dosya yoksa, bozuksa ya da eski biçimdeyse None."""
+    try:
+        with open(path, encoding='utf-8') as f:
+            c = json.load(f)
+        return c['found'] if c.get('v') == DV else None
+    except (OSError, ValueError, KeyError, AttributeError):
+        return None
+
+
+def _is_fresh(m):
+    try:
+        return (datetime.datetime.now(datetime.timezone.utc) - _ts(m['date'])).total_seconds() < FRESH_H * 3600
+    except (KeyError, ValueError):
+        return False
+
+
 def deep_scan(key, name='', limit=100, progress=None):
     """Son maçlarında yayında olan yayıncılar. Taranmış maçlar diske yazılır; sonraki taramada sadece yeni maçlar indirilir."""
     from .replay import match_summary, recent_matches
@@ -175,14 +204,10 @@ def deep_scan(key, name='', limit=100, progress=None):
     rep, res = _Report(), []
     for i, mid in enumerate(ids):
         pth = os.path.join(DEEPDIR, mid + '.json')
-        try:
-            with open(pth, encoding='utf-8') as f:
-                c = json.load(f)
-            if c.get('v') == DV:
-                res += c['found']
-                continue
-        except (OSError, ValueError):
-            pass
+        cached = _read_cache(pth)
+        if cached is not None:
+            res += cached
+            continue
         pr(f'Maç {i + 1}/{len(ids)} taranıyor (yakınındaki oyuncular)…', i / max(1, len(ids)))
         try:
             m = match_summary(mid, key, aid)
@@ -193,7 +218,11 @@ def deep_scan(key, name='', limit=100, progress=None):
             del events
         except Exception:
             continue  # bu maç sonraki taramada yeniden denenir
-        write_json(pth, {'v': DV, 'found': found})
+        failed = rep.take_failed()
+        if failed >= FAIL_MAX:
+            raise ConnectionError('PUBG Report\'a ulaşılamıyor, biraz sonra tekrar dene. Taranan maçlar kaydedildi.')
+        if not failed and not _is_fresh(m):
+            write_json(pth, {'v': DV, 'found': found})
         res += found
     pr('Hazır', 1)
     return aid, nm, sorted(res, key=lambda x: x['dist'])
@@ -203,11 +232,10 @@ def load_deep():
     """Önceki derin taramaların sonuçları (internet gerekmez), maç kimliğine göre."""
     out = {}
     try:
-        for fn in os.listdir(DEEPDIR):
-            with open(os.path.join(DEEPDIR, fn), encoding='utf-8') as f:
-                c = json.load(f)
-            for x in c.get('found', []):
-                out.setdefault(x['match'], []).append(x)
+        files = os.listdir(DEEPDIR)
     except OSError:
-        pass
+        return out
+    for fn in files:
+        for x in _read_cache(os.path.join(DEEPDIR, fn)) or []:
+            out.setdefault(x['match'], []).append(x)
     return out

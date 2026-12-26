@@ -1,4 +1,7 @@
-- Kararlılık: canlı ölçüm döngüsü, maç sonu koç raporu ve önerilen ayarları uygulama küçük, ayrı parçalara bölündü; davranış aynı kaldı
-- Gerçek maçlarla ve PUBG ayar dosyasının kopyalarıyla eski ve yeni sonuçların birebir aynı olduğu doğrulandı
-- 23 yeni test: Windows optimizasyonu, Başlangıç programları, yayıncı taraması, canlı teşhis ve önerilen ayarlar (toplam 55 test)
-- Küçük düzeltme: sensör bazı ekran kartı değerlerini vermediğinde ölçüm döngüsü artık hata vermiyor
+- Düzeltildi: yayıncı taramasında eski sürümden kalan yanlış isimler artık gösterilmiyor; "Yayıncılar" ile maçlar yeniden taranır
+- Düzeltildi: yeni biten maçlar ve bağlantı hatası yaşanan maçlar "yayıncı yok" diye kalıcı kaydedilmiyor, sonraki taramada yeniden bakılıyor
+- Düzeltildi: bozuk bir tarama dosyası maç listesinin açılmasını engellemiyor; doğrudan çatıştığın yayıncı iki kez yazılmıyor
+- Düzeltildi: maç sonu raporu, veri geç geldiğinde kaybolmuyor (5 kez denenir); uzun aradan sonraki ilk maçın raporu da geliyor
+- Düzeltildi: Başlangıç sekmesinde yönetici izni verilmeyince ya da işlem başarısız olunca ✔ yerine uyarı gösteriliyor
+- Düzeltildi: "Güncelleme alınamadı" bandı bağlantı düzelince kalkıyor; PUBG süresi her oyun açılışında baştan sayılıyor
+- Düzeltildi: geri yükleme noktası Windows tarafından atlanırsa oluşturuldu denmiyor; kullanıcı adında kesme işareti olan bilgisayarlarda Windows ayarları çalışıyor
